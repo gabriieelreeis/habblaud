@@ -8554,41 +8554,9 @@ html.is-replay #world {
   color: var(--ui-muted);
 }
 
-/* A imagem de corpo inteiro (33 x 56) vem triplicada; cada categoria sobe até a altura da peça. */
 .ui-look__piece-img {
-  position: absolute;
-  left: -26px;
-  top: 0;
-  width: 99px;
-  height: 168px;
-  max-width: none;
+  display: block;
   image-rendering: pixelated;
-}
-
-.ui-look__piece-crop--ch .ui-look__piece-img,
-.ui-look__piece-crop--cc .ui-look__piece-img,
-.ui-look__piece-crop--ca .ui-look__piece-img,
-.ui-look__piece-crop--cp .ui-look__piece-img {
-  top: -80px;
-}
-
-.ui-look__piece-crop--wa .ui-look__piece-img {
-  top: -92px;
-}
-
-.ui-look__piece-crop--lg .ui-look__piece-img {
-  top: -106px;
-}
-
-.ui-look__piece-crop--sh .ui-look__piece-img {
-  top: -112px;
-}
-
-.ui-look__piece-crop--head .ui-look__piece-img {
-  left: -3px;
-  top: -3px;
-  width: 54px;
-  height: 62px;
 }
 
 .ui-look__hc {

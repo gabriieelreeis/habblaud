@@ -246,28 +246,36 @@ reserva sem conexão. O editor não mostra mais as abas das peças desenhadas (o
 - `shared/appearance.ts`: `parseFigure` valida a figura (`aa-0[-0[-0]]`, até duas cores por peça, separadas por pontos,
   até `FIGURE_MAX` caracteres), e `figure` entra em `LookParts`/`AgentParts` (o servidor aceita em `parseAgentParts`,
   também no `names.json`). `partsKey` e `appearanceKey` incluem a figura.
-- `client/src/art/avatar/habbo.ts`: monta o endereço do serviço de imagens do Habbo
-  (`https://www.habbo.com.br/habbo-imaging/avatarimage`, sem chave), escolhe a ação (`habboActionOf`: sentado,
-  digitando, dormindo e esperando viram `sit`; andando e correndo, `wlk`; o resto, `std`) e converte a direção de tela
-  (`s` = 3, `se` = 2, `e` = 1, `ne` = 0, `n` = 7, `nw` = 6, `w` = 5, `sw` = 4). Sentado, o Habbo só desenha as
-  diagonais (0, 2, 4 e 6): `s`, `w`, `n` e `e` viram `sw`, `nw`, `ne` e `se` (nas ímpares o serviço mistura a cabeça de
-  um lado com o corpo de outro).
-- `size=s`: é o zoom pequeno do Habbo, no mesmo piso de 32 x 16, sem reamostrar; o avatar fica com ~41 px de altura
-  (o boneco próprio tem 47). Âncoras: pés em (16, 53) em pé e o chão sob o quadril em (16, 51) sentado, conferidas
-  sobre os assentos do escritório. A caixa visível é medida uma vez por imagem (`getImageData`, com
-  `crossOrigin='anonymous'`, que a API libera por CORS).
-- `isoCharacterSprite` usa o sprite do Habbo quando há figura. Enquanto um quadro novo carrega, vale o último da mesma
-  figura e postura; se nada dela chegou (sem conexão), fica o desenho próprio.
-- Imagens: cache em memória do navegador (teto de 2000, saem as mais antigas; uma figura usa até 44), nunca no
-  repositório nem no servidor. A que falha só é pedida de novo depois de 60 s.
+- **Peças no computador:** `npm run habbo:assets` baixa para `~/.habblaud/habbo-assets` (fora do repositório) o
+  figuredata, o figuremap e as 3.077 bibliotecas `.swf` do endereço que o próprio Habbo publica nas variáveis do jogo
+  (~71 MB em disco). Pode ser interrompido e repetido. Para pegar peças novas, rode de novo e atualize também o
+  catálogo do editor. O servidor entrega a pasta em `/habbo-assets/` (`server/http/habbo-assets.ts`: só `.swf` e
+  `.xml` por nome simples; muda com `HABBLAUD_HABBO_ASSETS_DIR`). No Docker, o `docker:up` monta a pasta somente
+  leitura quando ela existe. Os `.swf` são lidos como dados, nunca executados. Nada é pedido ao Habbo para desenhar.
+- **Montagem** (`art/avatar/habbo-compose.ts`, puro, com testes de dados inventados): lê símbolos, XML e bitmaps do
+  `.swf`, os deslocamentos e apelidos do manifesto e as peças do figuredata; empilha na ordem de `drawOrder`, tinge
+  pela cor e espelha as direções 4, 5 e 6 a partir de 2, 1 e 0 trocando esquerda e direita. Monta na escala grande
+  (`h_`, 64 x 110), a única que corpo, cabeça, cabelo, calça e sapato têm. A ordem das camadas não é publicada: foi
+  escrita à mão e conferida contra o serviço de imagens oficial (`size=m`, 4 figuras): em pé e andando 93 a 96% dos
+  pixels iguais, sentado 85 a 90% (linhas de 1 px e algumas mangas sobrepostas).
+- **No escritório** (`art/avatar/habbo.ts`): a primeira vez que uma figura aparece, os 44 quadros dela são montados
+  de uma vez (4 funcionários: tudo pronto 1,7 s depois de abrir a página, lendo ~2,4 MB de peças). Até lá, ou sem as
+  peças baixadas, fica o desenho próprio; o que falha só é tentado de novo depois de 60 s. Cache de 2000 quadros.
+  `habboActionOf`: sentado, digitando, dormindo e esperando viram `sit`; andando e correndo, `wlk`; o resto, `std`.
+  Direções de tela: `s` = 3, `se` = 2, `e` = 1, `ne` = 0, `n` = 7, `nw` = 6, `w` = 5, `sw` = 4; sentado, só as
+  diagonais.
+- **Tamanho:** o sprite sai com `Sprite.scale = 0,5` (um pixel dele vale meio pixel de mundo; com zoom 2 ou mais os
+  detalhes aparecem inteiros). Âncoras no quadro: pés em (32, 104), quadril sentado em (32, 100). Em pé o avatar tem
+  43 a 44 px; o boneco próprio, 50 (medidos com contorno e sombra).
+- **Editor:** a prévia usa os mesmos quadros; as miniaturas são montadas no navegador quando chegam perto da área
+  visível da grade (~0,1 s por aba).
 
-Limitações: uma combinação que o Habbo nunca desenhou demora a chegar (medido: 3,5 s em média e até 25 s por imagem);
-até a primeira chegar, o escritório e a prévia mostram o desenho próprio. A API só tem parado, sentado e andando com 4 quadros, então as outras poses viram parado ou sentado; as
-fantasias de época e o item na mão não aparecem no avatar do Habbo; a figura vale só no escritório (o avatar pequeno da
-lista e o Habblaud World seguem com o desenho próprio, e nada novo sobe no pacote do World). A arte e o catálogo
+Limitações: só parado, sentado e andando (4 quadros), então as outras poses viram parado ou sentado; as fantasias de
+época e o item na mão não aparecem no avatar do Habbo; a figura vale só no escritório (o avatar pequeno da lista e o
+Habblaud World seguem com o desenho próprio, e nada novo sobe no pacote do World). A arte, as peças e o catálogo
 pertencem ao Habbo: uso local, sem envio ao projeto oficial.
 
-Para remover: reverta os commits da branch `feature/personagens-habbo`.
+Para remover: reverta o merge desta função e apague `~/.habblaud/habbo-assets`.
 
 ### Sprites prontos antes de aparecer
 

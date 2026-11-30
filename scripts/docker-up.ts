@@ -70,6 +70,8 @@ const CONTAINER_PRESENTATIONS_DIR = '/presentations';
 const ATTACHMENTS_DIR = process.env.HABBLAUD_ATTACHMENTS_DIR?.trim() ? resolve(process.env.HABBLAUD_ATTACHMENTS_DIR.trim()) : join(STATE_DIR, 'attachments');
 /** Onde essa pasta aparece no container. */
 const CONTAINER_ATTACHMENTS_DIR = '/attachments';
+/** Peças do Habbo baixadas por `npm run habbo:assets`. */
+const CONTAINER_HABBO_ASSETS_DIR = '/habbo-assets';
 /** Onde o container lê o certificado do acesso remoto (server/http/remote.ts). */
 const CONTAINER_REMOTE_TLS_DIR = '/remote-tls';
 const SERVICE = 'habblaud';
@@ -353,11 +355,13 @@ export function renderOverride(
   presentationsDir?: string,
   attachmentsDir?: string,
   opencodeFile?: string,
+  habboAssetsDir?: string,
 ): string {
   const env: Array<[string, string]> = [
     ['HABBLAUD_CLAUDE_DIRS', mounts.map((m) => m.mountDir).join(',')],
     ['HABBLAUD_ACCOUNTS', JSON.stringify([...accountsPayload(mounts), ...codexAccountsPayload(codex)])],
   ];
+  if (habboAssetsDir) env.push(['HABBLAUD_HABBO_ASSETS_DIR', CONTAINER_HABBO_ASSETS_DIR]);
   if (codex.length) env.push(['HABBLAUD_CODEX_DIRS', codex.map((m) => m.mountDir).join(',')]);
   if (usageDir) env.push(['HABBLAUD_USAGE_DIR', CONTAINER_USAGE_DIR]);
   if (timeZone) env.push(['TZ', timeZone]);
@@ -387,6 +391,7 @@ export function renderOverride(
   if (presentationsDir) binds.push({ source: presentationsDir, target: CONTAINER_PRESENTATIONS_DIR });
   if (attachmentsDir) binds.push({ source: attachmentsDir, target: CONTAINER_ATTACHMENTS_DIR, writable: true });
   if (opencodeFile) binds.push({ source: opencodeFile, target: CONTAINER_OPENCODE_FILE });
+  if (habboAssetsDir) binds.push({ source: habboAssetsDir, target: CONTAINER_HABBO_ASSETS_DIR });
   // Acesso remoto: SÓ a pasta do certificado do servidor (a chave da CA fica no host).
   if (remoteTlsDir) binds.push({ source: remoteTlsDir, target: CONTAINER_REMOTE_TLS_DIR });
   if (binds.length) {
@@ -796,12 +801,15 @@ async function up(opts: Options, port: number): Promise<void> {
   if (usageDir) say(tr('Uso ao vivo (mod ou tap de statusline): monta {0} em {1}, somente leitura.', [tildify(USAGE_DIR), CONTAINER_USAGE_DIR]));
   const presentationsDir = ensurePresentationsDir();
   if (presentationsDir) say(tr('TV das salas: monta {0} em {1}, somente leitura.', [tildify(PRESENTATIONS_DIR), CONTAINER_PRESENTATIONS_DIR]));
+  // só monta quando as peças já foram baixadas
+  const habboAssetsDir = realDir(process.env.HABBLAUD_HABBO_ASSETS_DIR?.trim() ? resolve(process.env.HABBLAUD_HABBO_ASSETS_DIR.trim()) : join(STATE_DIR, 'habbo-assets'));
+  if (habboAssetsDir) say(tr('Peças do Habbo: monta {0} em {1}, somente leitura.', [tildify(habboAssetsDir), CONTAINER_HABBO_ASSETS_DIR]));
   const attachmentsDir = ensureAttachmentsDir();
   if (attachmentsDir) say(tr('Imagens nas mensagens: monta {0} em {1}, com escrita (só esta pasta).', [tildify(ATTACHMENTS_DIR), CONTAINER_ATTACHMENTS_DIR]));
   const remoteTlsDir = prepareRemoteTls();
   const remotePorts = remoteTlsDir || remoteInsecure() ? remotePortsToPublish() : [];
   const tmp = `${OVERRIDE_FILE}.tmp`;
-  writeFileSync(tmp, renderOverride(mounts, new Date(), usageDir, hostTimeZone(), codexMounts, remoteTlsDir, remotePorts, presentationsDir, attachmentsDir, opencodeFile), { mode: 0o600 });
+  writeFileSync(tmp, renderOverride(mounts, new Date(), usageDir, hostTimeZone(), codexMounts, remoteTlsDir, remotePorts, presentationsDir, attachmentsDir, opencodeFile, habboAssetsDir), { mode: 0o600 });
   chmodSync(tmp, 0o600);
   renameSync(tmp, OVERRIDE_FILE);
   say(tr('docker-compose.override.yml gerado.'));

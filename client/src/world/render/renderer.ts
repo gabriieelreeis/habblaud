@@ -1481,7 +1481,10 @@ export class Renderer {
     const count = Math.max(1, art.poseFrameCount(req.pose) || 1);
     const dur = Math.max(30, art.poseFrameDuration(req.pose) || 500);
     req.frame = Math.floor(animT / dur) % count;
-    if (art.isoCharacterSprite) return { s: art.isoCharacterSprite(req), k: 1 };
+    if (art.isoCharacterSprite) {
+      const s = art.isoCharacterSprite(req);
+      return { s, k: s.scale ?? 1 };
+    }
     return { s: art.characterSprite(req), k: CHAR_SCALE };
   }
 
@@ -1529,7 +1532,7 @@ export class Renderer {
         got = null;
       }
     }
-    const lift = ch.seated ? (got && got.k !== 1 ? SEAT_LIFT : at.lift) : 0;
+    const lift = ch.seated ? (got && !this.art.isoCharacterSprite ? SEAT_LIFT : at.lift) : 0;
     let sx = 0;
     let sy = 0;
     if (got) {

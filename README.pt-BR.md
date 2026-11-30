@@ -387,9 +387,10 @@ OpenCode e o protocolo do Habblaud World continuam os mesmos.
   de cima, parte de baixo, sapatos e acessório, com miniaturas, cores, prévia que gira nas oito direções e um único
   botão **Aleatório**. Salvar fixa o personagem na sala do projeto. Os personagens do World mantêm o editor próprio.
   - **Peças do Habbo:** o editor monta o personagem com as peças e cores do Habbo (masculino ou feminino, inclusive as
-    HC), e o escritório mostra esse avatar em pé, sentado e andando nas oito direções; colar um código pronto também
-    vale. As imagens são buscadas do serviço do Habbo pelo navegador de quem usa; sem conexão, o boneco próprio
-    continua. O catálogo de peças é uma cópia local do Habbo, para uso pessoal.
+    HC), e o escritório mostra esse avatar em pé, sentado e andando nas oito direções. Rode antes
+    `npm run habbo:assets` (baixa as peças originais, ~71 MB, para `~/.habblaud`) e depois `npm run docker:up`: os
+    avatares são montados no seu computador, sem pedir nada ao Habbo. Sem as peças, o boneco próprio continua. Peças e
+    catálogo pertencem ao Habbo: uso pessoal.
 - **Modelo, esforço e envio imediato:** a gaveta mostra e troca o modelo e o esforço de cada sessão; a caixa de
   mensagem oferece **Enviar agora** no Claude Code, com volta à fila quando aquela versão não aceita o campo.
 

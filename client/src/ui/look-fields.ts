@@ -4,7 +4,7 @@
 // (preview, groups, value, set, onChange); quem usa guarda o nome, salva e decide o que mandar.
 import { SCREEN_DIRS, type ScreenDir } from '../art/avatar/render';
 import { avatarCanvas2, poseFrameCount, poseFrameDuration, AVATAR_H, AVATAR_W } from '../art';
-import { habboActionOf, habboFrameCount, habboSprite, habboThumbUrl, habboUrl } from '../art/avatar/habbo';
+import { habboActionOf, habboFrameCount, habboSprite, habboThumb, toCanvas } from '../art/avatar/habbo';
 import { parseFigure, type LookParts } from '../../../shared/appearance';
 import type { Appearance } from '../art/api';
 import { tr } from '../../../shared/i18n';
@@ -39,6 +39,14 @@ const REPAINT_MS = 500;
 const IDLE_MS = 5000;
 const GENDERS: readonly HabboGender[] = ['M', 'F'];
 
+/** Recorte da miniatura no quadro montado (64 x 110): a largura e o topo de cada categoria. */
+const THUMB_LEFT = 8;
+const THUMB_WIDTH = 48;
+const THUMB_HEIGHT = 56;
+const THUMB_TOP: Record<string, number> = { head: 20, ch: 52, cc: 52, ca: 52, cp: 52, wa: 58, lg: 54, sh: 54 };
+/** Parte do quadro do Habbo que a prévia mostra, em dobro (a área vazia acima da cabeça fica de fora). */
+const PREVIEW_CROP = { x: 2, y: 16, w: 60, h: 93 };
+
 /** O catálogo só é baixado quando alguém abre o editor. */
 let catalogLoad: Promise<HabboCatalog> | null = null;
 function loadCatalog(): Promise<HabboCatalog> {
@@ -71,6 +79,9 @@ export class LookFields {
   /** Botões da grade em tela, cada um com a peça que veste (null = nenhuma). */
   private pieces: { id: number | null; button: HTMLButtonElement }[] = [];
   private tabButtons: HTMLButtonElement[] = [];
+  /** Miniaturas que ainda não foram montadas, por caixa na grade. */
+  private readonly thumbs = new Map<HTMLElement, () => void>();
+  private observer: IntersectionObserver | null = null;
   /** A prévia em tela é do Habbo (fica nela enquanto a figura nova carrega). */
   private habboShown = false;
   private readonly canvas: HTMLCanvasElement;
@@ -371,6 +382,7 @@ export class LookFields {
     if (key !== this.gridKey) {
       this.gridKey = key;
       this.grid.setAttribute('aria-label', label);
+      this.thumbs.clear();
       this.pieces = setsFor(catalog, type, this.gender).map((set) => ({
         id: set.id,
         button: this.pieceButton(type, label, set.id, set.club, thumbFigure(catalog, this.figure, type, set, this.gender)),
@@ -384,6 +396,7 @@ export class LookFields {
         this.pieces.unshift({ id: null, button: none });
       }
       this.grid.replaceChildren(...this.pieces.map((p) => p.button));
+      this.watchThumbs();
       this.grid.scrollTop = 0;
     }
     for (const p of this.pieces) p.button.setAttribute('aria-pressed', String(!!this.figure && p.id === current));
@@ -392,19 +405,47 @@ export class LookFields {
   private pieceButton(type: string, label: string, id: number, club: boolean, figure: string): HTMLButtonElement {
     const headOnly = HEAD_TYPES.has(type);
     const name = `${label} ${id}${club ? ' (HC)' : ''}`;
-    const img = h('img', {
-      class: 'ui-look__piece-img',
-      attrs: { loading: 'lazy', decoding: 'async', draggable: 'false', alt: '', src: habboThumbUrl(figure, headOnly) },
-    });
-    const thumb = h('span', { class: `ui-look__piece-crop ui-look__piece-crop--${headOnly ? 'head' : type}` }, img);
-    // sem conexão, o número da peça fica no lugar da miniatura
-    img.addEventListener('error', () => thumb.replaceChildren(String(id)));
+    const canvas = h('canvas', { class: 'ui-look__piece-img', attrs: { 'aria-hidden': 'true' } });
+    canvas.width = THUMB_WIDTH;
+    canvas.height = THUMB_HEIGHT;
+    const thumb = h('span', { class: 'ui-look__piece-crop' }, canvas);
+    this.thumbs.set(thumb, () => this.drawThumb(thumb, canvas, figure, headOnly, THUMB_TOP[type] ?? THUMB_TOP.head, id));
     return h(
       'button',
       { class: 'ui-look__opt ui-look__piece', type: 'button', title: name, attrs: { 'aria-label': name }, on: { click: () => this.pickPiece(type, id) } },
       thumb,
       club && h('span', { class: 'ui-look__hc', text: 'HC', attrs: { 'aria-hidden': 'true' } }),
     );
+  }
+
+  /** A peça montada sobre o personagem, recortada na altura dela; sem as peças baixadas, fica o número. */
+  private drawThumb(box: HTMLElement, canvas: HTMLCanvasElement, figure: string, headOnly: boolean, top: number, id: number): void {
+    habboThumb(figure, headOnly).then(
+      (pixels) => canvas.getContext('2d')?.drawImage(toCanvas(pixels), THUMB_LEFT, top, THUMB_WIDTH, THUMB_HEIGHT, 0, 0, THUMB_WIDTH, THUMB_HEIGHT),
+      () => box.replaceChildren(String(id)),
+    );
+  }
+
+  /** Monta cada miniatura quando ela chega perto da área visível da grade (sem o observador, monta todas). */
+  private watchThumbs(): void {
+    this.observer?.disconnect();
+    if (typeof IntersectionObserver !== 'function') {
+      for (const draw of this.thumbs.values()) draw();
+      this.thumbs.clear();
+      return;
+    }
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          this.observer?.unobserve(entry.target);
+          this.thumbs.get(entry.target as HTMLElement)?.();
+          this.thumbs.delete(entry.target as HTMLElement);
+        }
+      },
+      { root: this.grid, rootMargin: '120px' },
+    );
+    for (const box of this.thumbs.keys()) this.observer.observe(box);
   }
 
   /** Setas mudam a cor dentro da linha (padrão de radiogroup). */
@@ -446,13 +487,11 @@ export class LookFields {
       const figure = a.pieces?.figure;
       if (figure) {
         const action = habboActionOf(pose, false);
-        const sprite = habboSprite(habboUrl(figure, view, action, this.frame % habboFrameCount(action)), action);
+        const sprite = habboSprite(figure, view, action, this.frame % habboFrameCount(action));
         if (sprite) {
-          const dw = sprite.canvas.width * PREVIEW_SCALE;
-          const dh = sprite.canvas.height * PREVIEW_SCALE;
           g.imageSmoothingEnabled = false;
           g.clearRect(0, 0, w, hgt);
-          g.drawImage(sprite.canvas, Math.round((w - dw) / 2), Math.max(0, hgt - dh), dw, dh);
+          g.drawImage(sprite.canvas, PREVIEW_CROP.x, PREVIEW_CROP.y, PREVIEW_CROP.w, PREVIEW_CROP.h, 0, 0, w, hgt);
           this.habboShown = true;
           return;
         }

@@ -12,6 +12,7 @@ import { createRequestGuard, isLoopbackHost } from './http/guard';
 import { createRemoteGate, isRemoteRequest, loadSecret, RemoteSessions, startRemoteListener, type RemoteListener } from './http/remote';
 import { Hub } from './http/sse';
 import { createStaticHandler } from './http/static';
+import { HABBO_ASSETS_ROUTE, createHabboAssetsHandler } from './http/habbo-assets';
 import { TerminalStreams } from './http/terminal';
 import { createTimelineHandler } from './http/timeline';
 import { TIMELINE_DIR, TimelineRecorder } from './history/timeline';
@@ -527,6 +528,10 @@ if (config.dev) {
   const serveStatic = createStaticHandler(join(config.rootDir, 'dist', 'client'));
   fallback = (req, res, url) => serveStatic(req, res, url.pathname);
 }
+
+const serveHabboAssets = createHabboAssetsHandler(config.habboAssetsDir);
+const clientFiles = fallback;
+fallback = (req, res, url) => (url.pathname.startsWith(HABBO_ASSETS_ROUTE) ? serveHabboAssets(req, res, url.pathname) : clientFiles(req, res, url));
 
 // Host/Origin/Content-Type: barra DNS rebinding e CSRF antes de qualquer rota (inclusive o Vite).
 const guard = createRequestGuard({ allowedHosts: config.allowedHosts, looseLoopbackOrigin: config.dev });
