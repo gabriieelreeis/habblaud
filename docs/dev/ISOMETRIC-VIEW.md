@@ -224,6 +224,39 @@ configurações), que só conhece as 13 peças de sempre.
 - O avatar pequeno (lista, gaveta, balões) é o busto do boneco novo, de frente, recortado a partir do alto do cabelo
   ou do chapéu.
 
+### Look do Habbo (personagem oficial, opcional)
+
+Quem cola a figura do Habbo no editor (`look-fields.ts`, bloco **Look do Habbo**) ganha o avatar oficial no
+escritório. É aditivo: sem figura, tudo continua como acima.
+
+- `shared/appearance.ts`: `parseFigure` valida a figura (`aa-0[-0]` separado por pontos, até `FIGURE_MAX`
+  caracteres), e `figure` entra em `LookParts`/`AgentParts` (o servidor aceita em `parseAgentParts`, também no
+  `names.json`). `partsKey` e `appearanceKey` incluem a figura, senão dois looks dividiriam o cache.
+- `client/src/art/avatar/habbo.ts`: monta o endereço do serviço de imagens do Habbo
+  (`https://www.habbo.com.br/habbo-imaging/avatarimage`, sem chave), escolhe a ação (`habboActionOf`: sentado,
+  digitando, dormindo e esperando viram `sit`; andando e correndo, `wlk`; o resto, `std`) e converte a direção de tela
+  (`s` = 3, `se` = 2, `e` = 1, `ne` = 0, `n` = 7, `nw` = 6, `w` = 5, `sw` = 4). Sentado, o Habbo só desenha
+  as diagonais (0, 2, 4 e 6): `s`, `w`, `n` e `e` viram `sw`, `nw`, `ne` e `se` (nas ímpares o serviço mistura a
+  cabeça de um lado com o corpo de outro).
+- `size=s` (o menor): é o zoom pequeno do Habbo, no mesmo piso de 32 x 16, sem reamostrar; o avatar fica com ~41 px
+  de altura (o boneco próprio tem 47). Âncoras: pés em (16, 53) em pé e o chão sob o quadril em (16, 51) sentado,
+  conferidas sobre os assentos do escritório; a caixa visível é medida uma vez
+  por imagem (`getImageData`, com `crossOrigin='anonymous'`, que a API libera por CORS) e guardada em `Sprite.opaque`.
+- `client/src/art/index.ts`: `isoCharacterSprite` usa o sprite do Habbo quando ele já carregou e cai no desenho
+  próprio enquanto carrega ou sem conexão. `appearanceFromSeed` copia a figura para `pieces`.
+- Imagens: cache em memória do navegador (`images`/`sprites`, teto de 2000, saem as mais antigas; uma figura usa até
+  44), nunca no repositório nem no servidor. A que falha só é pedida de novo depois de 60 s.
+  As imagens não são lidas de volta em cada quadro (só na primeira vez).
+
+Limitações: a API oficial só tem parado, sentado e andando com 4 quadros, então 15 das 20 poses próprias viram
+parado ou sentado; a figura vale só no escritório (o avatar pequeno da lista e o Habblaud World seguem com o desenho
+próprio, e nada novo sobe no pacote do World). A arte do avatar pertence ao Habbo: fica fora do repositório, buscada
+pelo navegador de quem usa.
+
+Para remover: apague `client/src/art/avatar/habbo.ts` e o `if (figure)` de `isoCharacterSprite`, o bloco do Habbo em
+`look-fields.ts` (e `applyFigure`/`setFigure`/`showFigureError`/`syncFigure`), os campos `figure`/`parseFigure` de
+`shared/appearance.ts`, as chaves novas de `shared/locales/` e o `.ui-look__habbo` de `styles.css`.
+
 ### Sprites prontos antes de aparecer
 
 Gerar um sprite de personagem leva ~1,7 ms no navegador. O que fazia quadros lentos de 6 a 37 ms era ler o canvas

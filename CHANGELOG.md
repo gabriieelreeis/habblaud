@@ -40,6 +40,16 @@ do meio (0.**3**.0).
 
 ### Adicionado
 
+- **Look do Habbo no editor de personagem:** a gaveta do agente ganhou o campo **Look do Habbo**: colando a figura
+  (por exemplo, `hd-180-1.hr-828-45.ch-665-92`) e clicando em **Usar**, o personagem no escritório passa a ser o
+  avatar oficial, desenhado nas 8 direções e sentado como no Habbo. A prévia do editor mostra o mesmo avatar. **Remover
+  look do Habbo** volta ao desenho próprio, e as peças das abas continuam guardadas para quando ele for removido.
+  - A imagem vem do serviço de imagens do Habbo (`habbo.com.br/habbo-imaging`), carregada pelo navegador e guardada só
+    na memória dele: nada de arte de terceiros no repositório. Sem internet (ou enquanto ela carrega), o escritório
+    segue com o desenho próprio.
+  - Só os três estados da API oficial (parado, sentado e andando em quatro quadros): as outras poses (digitar, dormir,
+    esperar, comemorar) aparecem como parado, e as poses em pé e sentado seguem as do Habbo. A figura vale por agente e
+    só para os personagens do escritório, não para o avatar pequeno nem para o Habblaud World.
 - **Modelo e esforço na gaveta do agente:** a seção **Modelo e esforço** mostra o modelo da última resposta (e o
   escolhido para as próximas) e o esforço atual de cada sessão, com a origem quando não é certeza: confirmado pelo
   `/effort` desta abertura, aberta com `--effort` ou padrão do `settings.json` (provável). Dá para trocar os dois por

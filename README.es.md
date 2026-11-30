@@ -404,6 +404,10 @@ OpenCode y el protocolo de Habblaud World siguen siendo los mismos.
   sombrero, gafas, parte de arriba, parte de abajo, zapatos y accesorio, con miniaturas, colores, una vista previa que
   gira en las ocho direcciones y un único botón **Al azar**. Al guardar, el personaje queda fijado en la sala del
   proyecto. Los personajes de World conservan su editor.
+  - **Look de Habbo:** pegando la figura de Habbo (por ejemplo, `hd-180-1.hr-828-45.ch-665-92`) en el campo **Look de
+    Habbo**, el personaje de la oficina pasa a ser el avatar oficial, de pie, sentado y andando en las ocho
+    direcciones. La imagen la busca el navegador de quien lo usa en el servicio de imágenes de Habbo (nada de arte de
+    terceros en el repositorio); sin conexión, el muñeco propio sigue. Al quitarlo, vuelve el dibujo propio.
 - **Modelo, esfuerzo y envío inmediato:** el panel muestra y cambia el modelo y el esfuerzo de cada sesión; el cuadro
   de mensajes ofrece **Enviar ahora** en Claude Code, y vuelve a la cola si esa versión no admite el campo.
 
