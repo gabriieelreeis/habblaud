@@ -46,7 +46,7 @@ export const LOOK_EXTRAS = ['none', 'necklace', 'earring', 'headphones', 'backpa
  * Look do Habbo colado no editor (`hd-180-1.hr-828-45.ch-665-92`): este personagem usa os sprites oficiais do Habbo,
  * baixados do serviço de imagens do Habbo quando o escritório desenha. Só vale no escritório.
  */
-export const FIGURE_MAX = 200;
+export const FIGURE_MAX = 300;
 export const FIGURE_PARTS_MAX = 20;
 /** Categoria, peça e até duas cores. */
 const FIGURE_PART = /^[a-z]{2}-\d{1,5}(?:-\d{1,5}){0,2}$/;
