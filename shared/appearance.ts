@@ -42,6 +42,25 @@ export const LOOK_BOTTOMS = ['jeans', 'shorts', 'skirt', 'slacks', 'long_skirt']
 export const LOOK_SHOES = ['sneakers', 'dress', 'boots', 'sandals'] as const;
 export const LOOK_EXTRAS = ['none', 'necklace', 'earring', 'headphones', 'backpack', 'scarf'] as const;
 
+/**
+ * Look do Habbo colado no editor (`hd-180-1.hr-828-45.ch-665-92`): este personagem usa os sprites oficiais do Habbo,
+ * baixados do serviço de imagens do Habbo quando o escritório desenha. Só vale no escritório.
+ */
+export const FIGURE_MAX = 200;
+export const FIGURE_PARTS_MAX = 20;
+const FIGURE_PART = /^[a-z]{2}-\d{1,5}(?:-\d{1,5})?$/;
+
+/** Look do Habbo em minúsculas, ou null se não for uma figura válida. */
+export function parseFigure(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim().toLowerCase();
+  if (!s || s.length > FIGURE_MAX) return null;
+  const parts = s.split('.');
+  if (parts.length > FIGURE_PARTS_MAX) return null;
+  for (const p of parts) if (!FIGURE_PART.test(p)) return null;
+  return s;
+}
+
 /** Peças do visual novo (opcionais): ausente = a peça convertida da aparência antiga. */
 export interface LookParts {
   body?: (typeof LOOK_BODIES)[number];
@@ -54,6 +73,8 @@ export interface LookParts {
   shoesCut?: (typeof LOOK_SHOES)[number];
   extra?: (typeof LOOK_EXTRAS)[number];
   extraColor?: string;
+  /** Look do Habbo (ver parseFigure): troca o desenho do personagem pelos sprites oficiais, só no escritório. */
+  figure?: string;
 }
 
 export const LOOK_KEYS = ['body', 'cut', 'hat', 'hatColor', 'glasses', 'topCut', 'bottomCut', 'shoesCut', 'extra', 'extraColor'] as const satisfies readonly (keyof LookParts)[];
@@ -125,7 +146,7 @@ export function parseAgentParts(raw: unknown): AgentParts | null {
   const out: Record<string, string> = {};
   for (const k of Object.keys(src)) {
     if ((PART_KEYS as readonly string[]).includes(k)) old[k] = src[k];
-    else if (!(LOOK_KEYS as readonly string[]).includes(k)) return null;
+    else if (k !== 'figure' && !(LOOK_KEYS as readonly string[]).includes(k)) return null;
   }
   const base = parseAppearanceParts(old);
   if (!base) return null;
@@ -137,6 +158,11 @@ export function parseAgentParts(raw: unknown): AgentParts | null {
     const allowed = LOOK_VALUES[k];
     if (allowed ? !allowed.includes(v) : !COLOR.test(v)) return null;
     out[k] = allowed ? v : v.toLowerCase();
+  }
+  if (src.figure !== undefined) {
+    const figure = parseFigure(src.figure);
+    if (!figure) return null;
+    out.figure = figure;
   }
   return out as AgentParts;
 }
@@ -164,5 +190,6 @@ export function partsKey(parts: AgentParts | undefined): string {
   if (!parts) return '';
   const base = PART_KEYS.map((k) => parts[k] ?? '').join(',');
   // sem peça nova, a assinatura de sempre
-  return LOOK_KEYS.some((k) => parts[k] !== undefined) ? base + ';' + LOOK_KEYS.map((k) => parts[k] ?? '').join(',') : base;
+  const look = LOOK_KEYS.map((k) => parts[k] ?? '').join(',') + '|' + (parts.figure ?? '');
+  return LOOK_KEYS.some((k) => parts[k] !== undefined) || parts.figure ? base + ';' + look : base;
 }

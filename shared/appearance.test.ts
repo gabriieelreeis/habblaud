@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAME_MAX, nameKey, parseAppearanceParts, parseCharacterName, parseSeed, partsKey } from './appearance';
+import { NAME_MAX, nameKey, parseAgentParts, parseAppearanceParts, parseCharacterName, parseFigure, parseSeed, partsKey } from './appearance';
 
 describe('parseAppearanceParts', () => {
   it('aceita peças válidas, devolve na ordem fixa e cores em minúsculas', () => {
@@ -62,5 +62,31 @@ describe('nameKey, parseSeed e partsKey', () => {
     expect(partsKey(undefined)).toBe('');
     expect(partsKey({ hairStyle: 'bob', skin: '#000000' })).toBe(partsKey({ skin: '#000000', hairStyle: 'bob' }));
     expect(partsKey({ skin: '#000000' })).not.toBe(partsKey({ skin: '#000000', hairStyle: 'bob' }));
+  });
+
+  it('partsKey muda com a figura do Habbo', () => {
+    expect(partsKey({ figure: 'hd-180-1' })).not.toBe(partsKey({ figure: 'hd-180-2' }));
+    expect(partsKey({ figure: 'hd-180-1' })).not.toBe(partsKey({}));
+  });
+});
+
+describe('parseFigure', () => {
+  it('aceita a figura do Habbo em minúsculas e apara espaços', () => {
+    expect(parseFigure(' hd-180-1.hr-828-45.ch-665-92 ')).toBe('hd-180-1.hr-828-45.ch-665-92');
+    expect(parseFigure('HD-180-1')).toBe('hd-180-1');
+  });
+
+  it('recusa o que não é figura', () => {
+    for (const bad of ['', '   ', 'hd', 'hd-', 'hd-180-1.', '.hd-180-1', 'hd-180-1.hr-828-45.', 'hr=828', 'hd-180-1..hr-828-45', 42, null, {}]) {
+      expect(parseFigure(bad)).toBeNull();
+    }
+  });
+});
+
+describe('parseAgentParts', () => {
+  it('aceita a figura junto das peças e valida o formato', () => {
+    expect(parseAgentParts({ figure: 'HD-180-1.hr-828-45', hairStyle: 'bob' })).toEqual({ hairStyle: 'bob', figure: 'hd-180-1.hr-828-45' });
+    expect(parseAgentParts({ figure: 'nao-e-figura' })).toBeNull();
+    expect(parseAgentParts({ figure: 1 })).toBeNull();
   });
 });
