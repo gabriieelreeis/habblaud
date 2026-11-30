@@ -38,6 +38,7 @@ import { renderIsoWall, renderLowWall } from './iso/walls';
 import { renderIsoCar } from './iso/car';
 import { isoSeatPlacement } from './iso/seats';
 import { lookFromAppearance } from './avatar/from-appearance';
+import { habboActionOf, habboFrameCount, habboSprite, habboUrl } from './avatar/habbo';
 import { renderAvatar } from './avatar/render';
 
 /** Diagonal da tela de cada direção do mundo (a projeção 2:1 gira o mundo 45°). */
@@ -126,6 +127,7 @@ export function appearanceFromSeed(seed: number, opts: { look?: 'f' | 'm'; sub?:
   if (!p) return a;
   const pieces: LookParts = {};
   for (const k of LOOK_KEYS) if (p[k] !== undefined) (pieces as Record<string, string>)[k] = p[k] as string;
+  if (p.figure !== undefined) pieces.figure = p.figure;
   return Object.keys(pieces).length ? { ...a, pieces } : a;
 }
 
@@ -233,6 +235,13 @@ export function isoCharacterSprite(req: CharacterFrameRequest): Sprite {
   const n = poseFrameCount(req.pose);
   const frame = ((Math.floor(req.frame) % n) + n) % n;
   const seated = isSeated(req.pose, req.seated);
+  const figure = req.appearance.pieces?.figure;
+  if (figure) {
+    const view = req.view ?? VIEW_OF_DIR[req.dir];
+    const action = habboActionOf(req.pose, seated);
+    const habbo = habboSprite(habboUrl(figure, view, action, frame % habboFrameCount(action)), action);
+    if (habbo) return habbo;
+  }
   const ak = keyOf(req.appearance);
   const costume = costumeFor(req.appearance, req.costume);
   const key = `${ak}|${req.view ?? req.dir}|${req.pose}|${frame}|${req.held ?? 'none'}|${seated ? 1 : 0}|${costume ?? 'none'}`;

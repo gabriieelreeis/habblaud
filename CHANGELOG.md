@@ -40,6 +40,17 @@ do meio (0.**3**.0).
 
 ### Adicionado
 
+- **Personagens com as peças do Habbo:** o editor de personagem monta o visual como no Habbo: **Masculino** ou
+  **Feminino**, abas de rosto e pele, cabelo, chapéu, enfeites, óculos, jaqueta, camisa, estampa, cinto, calça, sapato e
+  os demais acessórios, com a miniatura de cada peça (inclusive as HC) e uma ou duas cores. O personagem no escritório
+  passa a ser esse avatar, nas 8 direções, em pé, andando e sentado. **Aleatório** sorteia um visual, **Colar um look
+  do Habbo** aceita um código pronto e **Remover look do Habbo** volta ao desenho próprio. As abas das peças desenhadas
+  saíram do editor.
+  - As imagens vêm do serviço de imagens do Habbo, carregadas pelo navegador e guardadas só na memória dele. Sem
+    internet, o escritório segue com o desenho próprio. Um visual novo pode levar alguns segundos para aparecer na
+    primeira vez; até lá vale o desenho próprio.
+  - O Habbo só tem parado, sentado e andando: as outras poses (digitar, dormir, comemorar) aparecem como uma dessas. A
+    figura não vale para o avatar pequeno nem para o Habblaud World.
 - **Modelo e esforço na gaveta do agente:** a seção **Modelo e esforço** mostra o modelo da última resposta (e o
   escolhido para as próximas) e o esforço atual de cada sessão, com a origem quando não é certeza: confirmado pelo
   `/effort` desta abertura, aberta com `--effort` ou padrão do `settings.json` (provável). Dá para trocar os dois por

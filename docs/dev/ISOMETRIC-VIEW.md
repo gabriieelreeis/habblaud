@@ -224,6 +224,51 @@ configurações), que só conhece as 13 peças de sempre.
 - O avatar pequeno (lista, gaveta, balões) é o busto do boneco novo, de frente, recortado a partir do alto do cabelo
   ou do chapéu.
 
+### Look do Habbo (peças oficiais)
+
+O editor da gaveta (`ui/look-fields.ts`) monta o personagem com as peças do Habbo, como o habbomaker: **Masculino** ou
+**Feminino**, uma aba por categoria (`hd`, `hr`, `ha`, `he`, `ea`, `fa`, `cc`, `ch`, `ca`, `cp`, `wa`, `lg`, `sh`), uma
+miniatura por peça (as de clube com um selo "HC") e uma ou duas fileiras de cores. Cada escolha monta a figura
+(`hd-180-1.ch-3030-92`); colar uma pronta é um extra. Sem figura, vale o desenho próprio descrito acima, que também é a
+reserva sem conexão. O editor não mostra mais as abas das peças desenhadas (o modelo delas continua em
+`ui/look-model.ts`, usado ao salvar).
+
+- **Catálogo:** `client/src/art/avatar/habbo-figuredata.json` (~51 KB, só uso local) é a cópia compacta do figuredata
+  oficial: peças e cores selecionáveis das 13 categorias, gênero, clube, quantas cores cada peça aceita e o que é
+  obrigatório. Para atualizar: abra `https://www.habbo.com.br/gamedata/figuredata/1` no navegador (por `curl` o Habbo
+  bloqueia, e não há CORS), salve o XML fora do repositório e rode `npx tsx scripts/habbo-figuredata.ts <xml>`. O
+  editor só baixa o catálogo quando é aberto.
+- **Regras** (`ui/habbo-model.ts`, puro, com testes): o que cada gênero veste, cores ao trocar de peça, peças
+  obrigatórias (cabeça, camisa e calça não têm "Nenhum"), sorteio e a figura das miniaturas.
+- **Gênero:** o serviço de imagens ignora o parâmetro `gender`; quem manda é a cabeça. Com cabeça de um gênero, ele
+  não desenha a roupa só do outro (o `ch-665`, feminino, some numa cabeça masculina). Por isso, ao trocar entre
+  masculino e feminino, saem as peças que não combinam e entram as padrão.
+- `shared/appearance.ts`: `parseFigure` valida a figura (`aa-0[-0[-0]]`, até duas cores por peça, separadas por pontos,
+  até `FIGURE_MAX` caracteres), e `figure` entra em `LookParts`/`AgentParts` (o servidor aceita em `parseAgentParts`,
+  também no `names.json`). `partsKey` e `appearanceKey` incluem a figura.
+- `client/src/art/avatar/habbo.ts`: monta o endereço do serviço de imagens do Habbo
+  (`https://www.habbo.com.br/habbo-imaging/avatarimage`, sem chave), escolhe a ação (`habboActionOf`: sentado,
+  digitando, dormindo e esperando viram `sit`; andando e correndo, `wlk`; o resto, `std`) e converte a direção de tela
+  (`s` = 3, `se` = 2, `e` = 1, `ne` = 0, `n` = 7, `nw` = 6, `w` = 5, `sw` = 4). Sentado, o Habbo só desenha as
+  diagonais (0, 2, 4 e 6): `s`, `w`, `n` e `e` viram `sw`, `nw`, `ne` e `se` (nas ímpares o serviço mistura a cabeça de
+  um lado com o corpo de outro).
+- `size=s`: é o zoom pequeno do Habbo, no mesmo piso de 32 x 16, sem reamostrar; o avatar fica com ~41 px de altura
+  (o boneco próprio tem 47). Âncoras: pés em (16, 53) em pé e o chão sob o quadril em (16, 51) sentado, conferidas
+  sobre os assentos do escritório. A caixa visível é medida uma vez por imagem (`getImageData`, com
+  `crossOrigin='anonymous'`, que a API libera por CORS).
+- `isoCharacterSprite` usa o sprite do Habbo quando há figura. Enquanto um quadro novo carrega, vale o último da mesma
+  figura e postura; se nada dela chegou (sem conexão), fica o desenho próprio.
+- Imagens: cache em memória do navegador (teto de 2000, saem as mais antigas; uma figura usa até 44), nunca no
+  repositório nem no servidor. A que falha só é pedida de novo depois de 60 s.
+
+Limitações: uma combinação que o Habbo nunca desenhou demora a chegar (medido: 3,5 s em média e até 25 s por imagem);
+até a primeira chegar, o escritório e a prévia mostram o desenho próprio. A API só tem parado, sentado e andando com 4 quadros, então as outras poses viram parado ou sentado; as
+fantasias de época e o item na mão não aparecem no avatar do Habbo; a figura vale só no escritório (o avatar pequeno da
+lista e o Habblaud World seguem com o desenho próprio, e nada novo sobe no pacote do World). A arte e o catálogo
+pertencem ao Habbo: uso local, sem envio ao projeto oficial.
+
+Para remover: reverta os commits da branch `feature/personagens-habbo`.
+
 ### Sprites prontos antes de aparecer
 
 Gerar um sprite de personagem leva ~1,7 ms no navegador. O que fazia quadros lentos de 6 a 37 ms era ler o canvas

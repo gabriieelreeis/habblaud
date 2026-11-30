@@ -404,6 +404,10 @@ OpenCode y el protocolo de Habblaud World siguen siendo los mismos.
   sombrero, gafas, parte de arriba, parte de abajo, zapatos y accesorio, con miniaturas, colores, una vista previa que
   gira en las ocho direcciones y un único botón **Al azar**. Al guardar, el personaje queda fijado en la sala del
   proyecto. Los personajes de World conservan su editor.
+  - **Piezas de Habbo:** el editor monta el personaje con las piezas y colores de Habbo (masculino o femenino, también
+    las HC), y la oficina muestra ese avatar de pie, sentado y andando en las ocho direcciones; también se puede pegar
+    un código listo. El navegador de quien lo usa busca las imágenes en el servicio de Habbo; sin conexión, el muñeco
+    propio sigue. El catálogo de piezas es una copia local de Habbo, para uso personal.
 - **Modelo, esfuerzo y envío inmediato:** el panel muestra y cambia el modelo y el esfuerzo de cada sesión; el cuadro
   de mensajes ofrece **Enviar ahora** en Claude Code, y vuelve a la cola si esa versión no admite el campo.
 
