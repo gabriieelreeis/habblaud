@@ -47,7 +47,8 @@ do meio (0.**3**.0).
   do Habbo** aceita um código pronto e **Remover look do Habbo** volta ao desenho próprio. As abas das peças desenhadas
   saíram do editor.
   - As imagens vêm do serviço de imagens do Habbo, carregadas pelo navegador e guardadas só na memória dele. Sem
-    internet, o escritório segue com o desenho próprio.
+    internet, o escritório segue com o desenho próprio. Um visual novo pode levar alguns segundos para aparecer na
+    primeira vez; até lá vale o desenho próprio.
   - O Habbo só tem parado, sentado e andando: as outras poses (digitar, dormir, comemorar) aparecem como uma dessas. A
     figura não vale para o avatar pequeno nem para o Habblaud World.
 - **Modelo e esforço na gaveta do agente:** a seção **Modelo e esforço** mostra o modelo da última resposta (e o

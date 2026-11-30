@@ -261,7 +261,8 @@ reserva sem conexão. O editor não mostra mais as abas das peças desenhadas (o
 - Imagens: cache em memória do navegador (teto de 2000, saem as mais antigas; uma figura usa até 44), nunca no
   repositório nem no servidor. A que falha só é pedida de novo depois de 60 s.
 
-Limitações: a API só tem parado, sentado e andando com 4 quadros, então as outras poses viram parado ou sentado; as
+Limitações: uma combinação que o Habbo nunca desenhou demora a chegar (medido: 3,5 s em média e até 25 s por imagem);
+até a primeira chegar, o escritório e a prévia mostram o desenho próprio. A API só tem parado, sentado e andando com 4 quadros, então as outras poses viram parado ou sentado; as
 fantasias de época e o item na mão não aparecem no avatar do Habbo; a figura vale só no escritório (o avatar pequeno da
 lista e o Habblaud World seguem com o desenho próprio, e nada novo sobe no pacote do World). A arte e o catálogo
 pertencem ao Habbo: uso local, sem envio ao projeto oficial.
