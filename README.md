@@ -388,10 +388,10 @@ and the Habblaud World protocol stay the same.
 - **Visual editor:** the pencil next to the agent's name in the drawer opens tabs for body, hair, hat, glasses, top,
   bottom, shoes and accessory, with thumbnails, colors, a preview that turns through the eight directions and a single
   **Random** button. Saving pins the character to the project's room. World characters keep their own editor.
-  - **Habbo look:** pasting the Habbo figure (for example, `hd-180-1.hr-828-45.ch-665-92`) into the **Habbo look**
-    field turns the office character into the official avatar, standing, sitting and walking in all eight directions.
-    The image is fetched from Habbo's imaging service by the reader's browser (no third-party art in the repository);
-    without a connection the built-in figure stays. Removing it goes back to the built-in drawing.
+  - **Habbo pieces:** the editor builds the character from Habbo pieces and colours (male or female, HC ones
+    included), and the office shows that avatar standing, sitting and walking in all eight directions; pasting a ready
+    code works too. The reader's browser fetches the images from Habbo's service; without a connection the built-in
+    figure stays. The piece catalogue is a local copy from Habbo, for personal use.
 - **Model, effort and immediate messages:** the drawer shows and switches each session's model and effort; the message
   box offers **Send now** on Claude Code, falling back to the queue when that Claude version doesn't support it.
 

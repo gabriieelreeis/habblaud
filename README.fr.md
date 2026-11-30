@@ -406,10 +406,10 @@ OpenCode et le protocole de Habblaud World restent les mêmes.
   chapeau, lunettes, haut, bas, chaussures et accessoire, avec des miniatures, des couleurs, un aperçu qui tourne dans
   les huit directions et un seul bouton **Au hasard**. Enregistrer fixe le personnage dans la salle du projet. Les
   personnages de World gardent leur propre éditeur.
-  - **Look Habbo :** en collant la figure Habbo (par exemple, `hd-180-1.hr-828-45.ch-665-92`) dans le champ **Look
-    Habbo**, le personnage du bureau devient l'avatar officiel, debout, assis et en marche dans les huit directions.
-    L'image est demandée au service d'images de Habbo par le navigateur de la personne (aucune création tierce dans le
-    dépôt) ; sans connexion, le personnage intégré reste. Le retirer revient au dessin intégré.
+  - **Pièces Habbo :** l'éditeur compose le personnage avec les pièces et les couleurs de Habbo (masculin ou féminin,
+    pièces HC comprises), et le bureau affiche cet avatar debout, assis et en marche dans les huit directions ; coller
+    un code tout prêt marche aussi. Le navigateur de la personne demande les images au service de Habbo ; sans
+    connexion, le personnage intégré reste. Le catalogue des pièces est une copie locale de Habbo, à usage personnel.
 - **Modèle, effort et envoi immédiat :** le panneau affiche et change le modèle et l'effort de chaque session ; la zone
   de message propose **Envoyer maintenant** sur Claude Code, avec retour à la file si cette version ne prend pas en
   charge le champ.
