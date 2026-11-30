@@ -229,7 +229,7 @@ configurações), que só conhece as 13 peças de sempre.
 Quem cola a figura do Habbo no editor (`look-fields.ts`, bloco **Look do Habbo**) ganha o avatar oficial no
 escritório. É aditivo: sem figura, tudo continua como acima.
 
-- `shared/appearance.ts`: `parseFigure` valida a figura (`aa-0[-0]` separado por pontos, até `FIGURE_MAX`
+- `shared/appearance.ts`: `parseFigure` valida a figura (`aa-0[-0[-0]]`, com até duas cores, separado por pontos, até `FIGURE_MAX`
   caracteres), e `figure` entra em `LookParts`/`AgentParts` (o servidor aceita em `parseAgentParts`, também no
   `names.json`). `partsKey` e `appearanceKey` incluem a figura, senão dois looks dividiriam o cache.
 - `client/src/art/avatar/habbo.ts`: monta o endereço do serviço de imagens do Habbo

@@ -74,10 +74,11 @@ describe('parseFigure', () => {
   it('aceita a figura do Habbo em minúsculas e apara espaços', () => {
     expect(parseFigure(' hd-180-1.hr-828-45.ch-665-92 ')).toBe('hd-180-1.hr-828-45.ch-665-92');
     expect(parseFigure('HD-180-1')).toBe('hd-180-1');
+    expect(parseFigure('hd-180-1.ch-3030-92-1408')).toBe('hd-180-1.ch-3030-92-1408');
   });
 
   it('recusa o que não é figura', () => {
-    for (const bad of ['', '   ', 'hd', 'hd-', 'hd-180-1.', '.hd-180-1', 'hd-180-1.hr-828-45.', 'hr=828', 'hd-180-1..hr-828-45', 42, null, {}]) {
+    for (const bad of ['', '   ', 'hd', 'hd-', 'hd-180-1.', '.hd-180-1', 'hd-180-1.hr-828-45.', 'hr=828', 'hd-180-1..hr-828-45', 'ch-1-2-3-4', 42, null, {}]) {
       expect(parseFigure(bad)).toBeNull();
     }
   });

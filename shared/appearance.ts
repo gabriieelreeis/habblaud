@@ -48,7 +48,8 @@ export const LOOK_EXTRAS = ['none', 'necklace', 'earring', 'headphones', 'backpa
  */
 export const FIGURE_MAX = 200;
 export const FIGURE_PARTS_MAX = 20;
-const FIGURE_PART = /^[a-z]{2}-\d{1,5}(?:-\d{1,5})?$/;
+/** Categoria, peça e até duas cores. */
+const FIGURE_PART = /^[a-z]{2}-\d{1,5}(?:-\d{1,5}){0,2}$/;
 
 /** Look do Habbo em minúsculas, ou null se não for uma figura válida. */
 export function parseFigure(raw: unknown): string | null {
