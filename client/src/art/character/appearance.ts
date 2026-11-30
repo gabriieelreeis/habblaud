@@ -35,6 +35,7 @@ export function appearanceKey(a: Appearance): string {
     a.accessoryColor, a.lanyard ?? '-', a.look, a.facialHair ?? '-', a.bottomStyle ?? '-',
     // peças do visual novo (a arte isométrica as desenha): sem elas dois visuais diferentes dividiriam o cache
     ...LOOK_KEYS.map((k) => a.pieces?.[k] ?? '-'),
+    a.pieces?.figure ?? '-',
   ].join('|');
 }
 

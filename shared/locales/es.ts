@@ -3992,4 +3992,9 @@ export const ES: Readonly<Record<string, string>> = {
   "Mochila": "Mochila",
   "Cachecol": "Bufanda",
   "Nenhuma": "Ninguna",
+  "Look do Habbo": "Look de Habbo",
+  "Usar look do Habbo": "Usar look de Habbo",
+  "Remover look do Habbo": "Quitar look de Habbo",
+  "Cole o look do Habbo (por exemplo, hd-180-1.hr-828-45.ch-665-92) para usar o personagem oficial no escritório. As peças abaixo deixam de valer enquanto ele existir.": "Pega el look de Habbo (por ejemplo, hd-180-1.hr-828-45.ch-665-92) para usar el personaje oficial en la oficina. Las piezas de abajo dejan de aplicarse mientras exista.",
+  "Look do Habbo inválido. Use o formato hd-180-1.hr-828-45.ch-665-92.": "Look de Habbo inválido. Usa el formato hd-180-1.hr-828-45.ch-665-92.",
 };

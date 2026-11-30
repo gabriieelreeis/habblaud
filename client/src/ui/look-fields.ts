@@ -4,9 +4,11 @@
 // As regras (abas, paletas, o que cada escolha muda) estão em look-model.ts.
 import { SCREEN_DIRS, type ScreenDir } from '../art/avatar/render';
 import { avatarCanvas2, poseFrameCount, poseFrameDuration, AVATAR_H, AVATAR_W } from '../art';
+import { habboActionOf, habboFrameCount, habboSprite, habboUrl } from '../art/avatar/habbo';
+import { parseFigure, type LookParts } from '../../../shared/appearance';
 import type { Appearance } from '../art/api';
 import { tr } from '../../../shared/i18n';
-import { h, prefersReducedMotion } from './dom';
+import { h, prefersReducedMotion, setHidden, setText } from './dom';
 import { LOOK_TABS, applyLook, optionLabel, paletteFor, randomLook, rowShown, styleOptions, valueOf, type LookField, type LookRow } from './look-model';
 
 /** Pixels de tela por pixel do personagem na prévia grande e nas miniaturas. */
@@ -16,6 +18,7 @@ const THUMB_SCALE = 2;
 const PREVIEW_TOP = 2;
 /** A cada quantos ms o giro automático avança uma direção, e quanto tempo sem mexer antes de recomeçar. */
 const SPIN_MS = 2600;
+const REPAINT_MS = 500;
 const IDLE_MS = 5000;
 
 interface Crop {
@@ -53,11 +56,15 @@ export class LookFields {
   private lastTouch = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastSpin = 0;
+  private repaint: ReturnType<typeof setTimeout> | null = null;
   /** Cada redesenho das opções invalida as miniaturas que ainda esperavam na fila. */
   private generation = 0;
   private readonly canvas: HTMLCanvasElement;
   private readonly tabs: HTMLElement;
   private readonly panel: HTMLElement;
+  private readonly figureInput: HTMLInputElement;
+  private readonly figureError: HTMLElement;
+  private readonly figureRemove: HTMLButtonElement;
   private readonly id = ++uid;
 
   constructor(private readonly onChange: (a: Appearance) => void = () => {}) {
@@ -71,7 +78,33 @@ export class LookFields {
     this.preview = h('div', { class: 'ui-look__stage' }, h('div', { class: 'ui-look__turner' }, rotL, this.canvas, rotR), random);
     this.tabs = h('div', { class: 'ui-look__tabs', role: 'tablist', attrs: { 'aria-label': tr('Peças do personagem') } });
     this.panel = h('div', { class: 'ui-look__panel', role: 'tabpanel' });
-    this.groups = h('div', { class: 'ui-char__groups ui-look' }, this.tabs, this.panel);
+    this.figureInput = h('input', {
+      class: 'ui-look__figure-input',
+      type: 'text',
+      attrs: { placeholder: 'hd-180-1.hr-828-45.ch-665-92', autocomplete: 'off', spellcheck: 'false', 'aria-label': tr('Look do Habbo') },
+    });
+    this.figureInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        this.applyFigure();
+      }
+    });
+    const figureApply = h('button', { class: 'ui-btn ui-btn--sm', type: 'button', text: tr('Usar look do Habbo'), on: { click: () => this.applyFigure() } });
+    this.figureRemove = h('button', { class: 'ui-link-btn', type: 'button', text: tr('Remover look do Habbo'), on: { click: () => this.setFigure(null) } });
+    this.figureError = h('p', { class: 'ui-char__error', role: 'alert', hidden: true });
+    const habbo = h(
+      'div',
+      { class: 'ui-look__habbo' },
+      h('span', { class: 'ui-look__row-label', text: tr('Look do Habbo') }),
+      h('div', { class: 'ui-look__figure' }, this.figureInput, figureApply),
+      this.figureError,
+      h('div', { class: 'ui-look__figure-actions' }, this.figureRemove),
+      h('p', {
+        class: 'ui-muted ui-small',
+        text: tr('Cole o look do Habbo (por exemplo, hd-180-1.hr-828-45.ch-665-92) para usar o personagem oficial no escritório. As peças abaixo deixam de valer enquanto ele existir.'),
+      }),
+    );
+    this.groups = h('div', { class: 'ui-char__groups ui-look' }, habbo, this.tabs, this.panel);
     this.tabs.addEventListener('keydown', (ev) => this.onTabKey(ev));
   }
 
@@ -83,6 +116,7 @@ export class LookFields {
   /** Troca a aparência inteira (começo da edição, "Sortear") e redesenha. */
   set(a: Appearance): void {
     this.draft = a;
+    this.figureInput.value = a.pieces?.figure ?? '';
     this.paint();
     this.startSpin();
   }
@@ -105,6 +139,46 @@ export class LookFields {
     this.onChange(this.draft);
   }
 
+  /** "Usar look do Habbo": valida o que foi colado e troca a figura do rascunho. */
+  private applyFigure(): void {
+    const raw = this.figureInput.value.trim();
+    if (!raw) {
+      this.setFigure(null);
+      this.showFigureError(null);
+      return;
+    }
+    const figure = parseFigure(raw);
+    if (!figure) {
+      this.showFigureError(tr('Look do Habbo inválido. Use o formato hd-180-1.hr-828-45.ch-665-92.'));
+      return;
+    }
+    this.showFigureError(null);
+    this.figureInput.value = figure;
+    this.setFigure(figure);
+  }
+
+  private setFigure(figure: string | null): void {
+    if (!this.draft) return;
+    const pieces: LookParts = { ...(this.draft.pieces ?? {}) };
+    if (figure) pieces.figure = figure;
+    else delete pieces.figure;
+    this.draft = { ...this.draft, pieces: Object.keys(pieces).length ? pieces : undefined };
+    this.touch();
+    this.paint();
+    this.onChange(this.draft);
+  }
+
+  private showFigureError(message: string | null): void {
+    setText(this.figureError, message ?? '');
+    setHidden(this.figureError, !message);
+  }
+
+  private syncFigure(): void {
+    const figure = this.draft?.pieces?.figure ?? '';
+    if (document.activeElement !== this.figureInput) this.figureInput.value = figure;
+    setHidden(this.figureRemove, !figure);
+  }
+
   private turn(step: number): void {
     this.touch();
     this.view = (this.view + step + SCREEN_DIRS.length) % SCREEN_DIRS.length;
@@ -122,6 +196,7 @@ export class LookFields {
   paint(focusKey?: LookField): void {
     const a = this.draft;
     if (!a) return;
+    this.syncFigure();
     this.drawPreview();
     this.paintTabs();
     this.paintPanel(a, focusKey);
@@ -284,6 +359,20 @@ export class LookFields {
       if (!g) return;
       const view: ScreenDir = SCREEN_DIRS[this.view];
       const pose = prefersReducedMotion() ? 'stand' : 'walk';
+      const figure = a.pieces?.figure;
+      if (figure) {
+        const action = habboActionOf(pose, false);
+        const sprite = habboSprite(habboUrl(figure, view, action, this.frame % habboFrameCount(action)), action);
+        if (sprite) {
+          const dw = sprite.canvas.width * PREVIEW_SCALE;
+          const dh = sprite.canvas.height * PREVIEW_SCALE;
+          g.imageSmoothingEnabled = false;
+          g.clearRect(0, 0, w, hgt);
+          g.drawImage(sprite.canvas, Math.round((w - dw) / 2), Math.max(0, hgt - dh), dw, dh);
+          return;
+        }
+        this.repaintLater();
+      }
       const sheet = avatarCanvas2(a, view, pose, this.frame % poseFrameCount(pose));
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, w, hgt);
@@ -292,6 +381,15 @@ export class LookFields {
       // A arte ainda pode estar em construção: o editor continua utilizável sem a prévia.
       console.warn('[ui] falha ao desenhar a prévia do personagem', err);
     }
+  }
+
+  /** Sem a animação (movimento reduzido), redesenha quando a imagem do Habbo já deve ter chegado. */
+  private repaintLater(): void {
+    if (this.timer || this.repaint || !this.canvas.isConnected) return;
+    this.repaint = setTimeout(() => {
+      this.repaint = null;
+      this.drawPreview();
+    }, REPAINT_MS);
   }
 
   /** Anda no lugar e, sem ninguém mexer, gira devagar; para sozinho quando o editor some da tela. */

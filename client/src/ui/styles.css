@@ -8524,6 +8524,46 @@ html.is-replay #world {
   margin-top: 10px;
 }
 
+/* Look do Habbo colado no editor: campo da figura, aplicar/remover e a nota de prioridade. */
+.ui-look__habbo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-line-strong);
+}
+
+.ui-look__figure {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.ui-look__figure-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ui-line-strong);
+  background: rgba(0, 0, 0, 0.25);
+  font: 500 12px/1 var(--font-mono, monospace);
+  color: var(--ui-text);
+}
+
+.ui-root .ui-look__figure-input:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.ui-look__figure-actions {
+  display: flex;
+}
+
+.ui-look__habbo .ui-char__error {
+  margin: 0;
+}
+
 .ui-look__tabs {
   display: flex;
   flex-wrap: wrap;

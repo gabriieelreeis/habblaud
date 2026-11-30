@@ -177,3 +177,27 @@ describe('editedParts (salvar e reabrir dá o mesmo visual)', () => {
     expect(l.top).toBe('tank');
   });
 });
+
+describe('look do Habbo', () => {
+  const figure = 'hd-180-1.hr-828-45.ch-665-92';
+  const withFigure = (a: ReturnType<typeof base>) => ({ ...a, pieces: { ...(a.pieces ?? {}), figure } });
+
+  it('trocar uma peça mantém a figura', () => {
+    const a = withFigure(base());
+    expect(applyLook(a, 'cut', 'braids').pieces?.figure).toBe(figure);
+    expect(applyLook(a, 'top', '#112233').pieces?.figure).toBe(figure);
+  });
+
+  it('salvar leva a figura em parts e reabrir mantém', () => {
+    const a = withFigure(base());
+    const parts = editedParts(base(), a);
+    expect(parts.figure).toBe(figure);
+    expect(parseAgentParts(parts)).not.toBeNull();
+    expect(appearanceFromSeed(11, { look: 'm', parts }).pieces?.figure).toBe(figure);
+  });
+
+  it('sem figura no rascunho, a figura não vai em parts', () => {
+    const a = base();
+    expect(editedParts(a, a).figure).toBeUndefined();
+  });
+});
