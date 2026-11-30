@@ -36,6 +36,13 @@ export function habboUrl(figure: string, view: ScreenDir, action: HabboAction, f
   return `${BASE}?${params.toString()}`;
 }
 
+/** Miniatura do editor: só a cabeça, ou o corpo inteiro (que o estilo recorta na altura da peça). */
+export function habboThumbUrl(figure: string, headOnly: boolean): string {
+  const params = new URLSearchParams({ figure, direction: '2', head_direction: '2', size: headOnly ? 'm' : 's' });
+  if (headOnly) params.set('headonly', '1');
+  return `${BASE}?${params.toString()}`;
+}
+
 interface Loaded {
   img: HTMLImageElement;
   ready: boolean;
@@ -44,6 +51,8 @@ interface Loaded {
 
 const images = new Map<string, Loaded>();
 const sprites = new Map<string, Sprite>();
+/** O último sprite desenhado de cada figura, em pé e sentada: segura o visual enquanto o próximo quadro não chega. */
+const latest = new Map<string, Sprite>();
 
 /** Abre espaço tirando só as mais antigas (o Map guarda a ordem de entrada). */
 function makeRoom(map: Map<string, unknown>): void {
@@ -104,12 +113,19 @@ const FEET_Y = 53;
 /** O quadril sentado fica 6 px acima da âncora, como no desenho próprio (AVATAR_SEAT_HIP_Z). */
 const SIT_Y = 51;
 
-/** Sprite do Habbo já ancorado, ou null enquanto a imagem não chega. */
+/**
+ * Sprite do Habbo já ancorado. Enquanto a imagem não chega, vale o último da mesma figura na mesma postura (virar ou dar
+ * um passo não troca o personagem pelo desenho próprio); null se nada dela chegou ainda, como sem conexão.
+ */
 export function habboSprite(url: string, action: HabboAction): Sprite | null {
+  const stance = `${new URL(url).searchParams.get('figure')}|${action === 'sit'}`;
   const cached = sprites.get(url);
-  if (cached) return cached;
+  if (cached) {
+    latest.set(stance, cached);
+    return cached;
+  }
   const img = habboImage(url);
-  if (!img) return null;
+  if (!img) return latest.get(stance) ?? null;
   makeRoom(sprites);
   const canvas = document.createElement('canvas');
   canvas.width = img.naturalWidth || img.width;
@@ -120,5 +136,7 @@ export function habboSprite(url: string, action: HabboAction): Sprite | null {
   ctx.drawImage(img, 0, 0);
   const sprite: Sprite = { canvas, ax: ANCHOR_X, ay: action === 'sit' ? SIT_Y : FEET_Y, opaque: visibleRect(ctx, canvas.width, canvas.height) };
   sprites.set(url, sprite);
+  makeRoom(latest);
+  latest.set(stance, sprite);
   return sprite;
 }

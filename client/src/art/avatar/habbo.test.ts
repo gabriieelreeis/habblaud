@@ -57,6 +57,36 @@ describe('habboUrl', () => {
   });
 });
 
+describe('habboSprite enquanto carrega', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('segura o último sprite da mesma figura e postura até o próximo chegar', async () => {
+    const pending: (() => void)[] = [];
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        naturalWidth = 33;
+        naturalHeight = 56;
+        set src(_url: string) {
+          pending.push(() => this.onload?.());
+        }
+      },
+    );
+    const ctx = { drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(33 * 56 * 4) }) };
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+    const url = (view: 's' | 'e', action: 'std' | 'sit') => habboUrl('hd-180-3', view, action, 0);
+    expect(habboSprite(url('s', 'std'), 'std')).toBeNull();
+    pending.shift()!();
+    const front = habboSprite(url('s', 'std'), 'std');
+    expect(front).not.toBeNull();
+    expect(habboSprite(url('e', 'std'), 'std')).toBe(front);
+    // sentado não pega emprestado o sprite em pé
+    expect(habboSprite(url('s', 'sit'), 'sit')).toBeNull();
+  });
+});
+
 describe('habboSprite sem conexão', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
