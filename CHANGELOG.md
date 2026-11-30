@@ -176,6 +176,9 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Mensagens pelo celular depois de acordar:** se a primeira leitura das permissões falhava (a página aberta enquanto
+  o Tailscale ou a rede ainda subia), a caixa de mensagem ficava presa em "abra o Habblaud por http://localhost" até
+  recarregar na mão. Agora as permissões são relidas a cada conexão, a primeira inclusive, e quando o app volta à tela.
 - **Escritório isométrico sem engasgos:** quem troca de pose (festa, pipoca, rodas) não trava mais a tela por um
   instante. Os desenhos de cada pessoa ficam prontos aos poucos, nas folgas, antes de aparecer, e o escritório não lê
   mais pixels de volta da placa de vídeo durante o uso; os desenhos de quem vai embora são descartados.

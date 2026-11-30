@@ -32,15 +32,17 @@ export function start(): void {
   if (store.mock) store.connect();
   else {
     void loadAccess().finally(() => store.connect());
-    // Reconexão (servidor reiniciado, celular de volta do bloqueio): o acesso pode ter mudado, e o login pode ter
-    // vencido (loadAccess leva à tela de entrada).
-    let opened = false;
+    // O acesso é relido a cada conexão (a primeira inclusive) e quando o app volta à tela: no celular a primeira
+    // leitura pode perder a corrida com a rede (Tailscale acordando), e uma página aberta há dias ficaria sem as
+    // permissões do servidor até recarregar na mão. Login vencido na porta remota (401): loadAccess leva à tela de entrada.
     store.on('connection', (state) => {
-      if (state === 'open') {
-        if (opened) void loadAccess();
-        opened = true;
-      } else if (state === 'closed' && opened) void loadAccess();
+      if (state === 'open' || state === 'closed') void loadAccess();
     });
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void loadAccess();
+      });
+    }
   }
 
   // Facilita a depuração pelo console do navegador.
