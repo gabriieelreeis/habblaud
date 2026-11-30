@@ -123,6 +123,8 @@ export interface Sprite {
   rects?: Partial<Record<SpriteRectName, Rect>>;
   /** Retângulo dos pixels visíveis (alfa > 16), quando a arte já mediu: evita ler o canvas de volta da placa de vídeo. */
   opaque?: Rect;
+  /** Pixels de mundo por pixel do sprite (ausente = 1): arte com o dobro de resolução usa 0,5. */
+  scale?: number;
 }
 
 /** `front` é desenhado POR CIMA de quem está sentado/dentro (ex.: encosto da cadeira, porta da cabine). */

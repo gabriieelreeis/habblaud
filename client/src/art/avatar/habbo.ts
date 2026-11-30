@@ -1,142 +1,281 @@
-// Sprites oficiais do Habbo para o look colado no editor: as imagens vêm do serviço de imagens do Habbo, ficam só na
-// memória do navegador e, sem conexão ou enquanto carregam, o escritório segue com o desenho próprio.
+// Avatar do Habbo montado no próprio computador: as peças originais vêm do servidor do Habblaud (`/habbo-assets/`,
+// baixadas por `npm run habbo:assets`) e a montagem é a de habbo-compose.ts. Nada é pedido ao Habbo. A primeira vez que
+// uma figura aparece, todos os quadros dela são montados de uma vez; sem as peças (ou enquanto carregam), o escritório
+// segue com o desenho próprio.
 import type { Pose, Rect, ScreenDir, Sprite } from '../api';
+import {
+  AVATAR_HEIGHT,
+  AVATAR_WIDTH,
+  composeFigure,
+  decodeBitmap,
+  figureParts,
+  findLayer,
+  libraryOf,
+  parseFigureData,
+  parseFigureMap,
+  parseManifest,
+  parseSwf,
+  type FigureData,
+  type FigurePart,
+  type HabboAction,
+  type Layer,
+  type Manifest,
+  type Pixels,
+  type Swf,
+} from './habbo-compose';
 
-const BASE = 'https://www.habbo.com.br/habbo-imaging/avatarimage';
-/** Cada figura usa até 44 imagens (8 direções parada e andando, 4 sentada): cabe um escritório cheio. */
-const MAX_IMAGES = 2000;
-/** Espera antes de pedir de novo uma imagem que falhou: sem isso, sem conexão, cada quadro pediria outra vez. */
+export type { HabboAction };
+
+const BASE = '/habbo-assets/';
+/** Cada figura usa até 44 quadros (8 direções parada e andando, 4 sentada): cabe um escritório cheio. */
+const MAX_SPRITES = 2000;
+/** Espera antes de tentar de novo o que falhou (peças ainda não baixadas, servidor fora do ar). */
 export const RETRY_MS = 60_000;
 
 /** Direção do Habbo (0..7) para cada direção de tela. */
 const DIR: Record<ScreenDir, number> = { s: 3, se: 2, e: 1, ne: 0, n: 7, nw: 6, w: 5, sw: 4 };
+/** O Habbo só desenha sentado nas diagonais. */
+const SIT_VIEW: Partial<Record<ScreenDir, ScreenDir>> = { s: 'sw', w: 'nw', n: 'ne', e: 'se' };
 
-export type HabboAction = 'std' | 'sit' | 'wlk';
+/** Âncora no quadro montado: o centro do tile em x e, em y, o chão sob os pés ou sob o quadril sentado. */
+const ANCHOR_X = 32;
+const FEET_Y = 104;
+const SIT_Y = 100;
+/** O quadro vem na escala grande; no escritório, cada pixel dele vale meio pixel de mundo. */
+export const SPRITE_SCALE = 0.5;
 
-/** Ação da API oficial mais próxima da pose: sentado vira `sit`, andando/correndo `wlk`, o resto fica parado. */
+/** Categorias que aparecem na miniatura de cabeça. */
+const HEAD_LAYERS: ReadonlySet<string> = new Set(['hd', 'fc', 'ey', 'hr', 'hrb', 'ha', 'he', 'ea', 'fa']);
+
+/** Ação mais próxima da pose: sentado vira `sit`, andando/correndo `wlk`, o resto fica parado. */
 export function habboActionOf(pose: Pose, seated: boolean): HabboAction {
   if (seated || pose === 'sit' || pose === 'type' || pose === 'sleep' || pose === 'wait') return 'sit';
   if (pose === 'walk' || pose === 'run') return 'wlk';
   return 'std';
 }
 
-/** Quadros da ação (só `wlk` é animado na API oficial). */
 export function habboFrameCount(action: HabboAction): number {
   return action === 'wlk' ? 4 : 1;
 }
 
-/** O Habbo só desenha sentado nas diagonais; nas outras direções ele mistura a cabeça de um lado com o corpo de outro. */
-const SIT_VIEW: Partial<Record<ScreenDir, ScreenDir>> = { s: 'sw', w: 'nw', n: 'ne', e: 'se' };
-
-/** Endereço da imagem do Habbo para esta figura, direção e ação. */
-export function habboUrl(figure: string, view: ScreenDir, action: HabboAction, frame: number): string {
-  const dir = DIR[(action === 'sit' && SIT_VIEW[view]) || view] ?? DIR.s;
-  const params = new URLSearchParams({ figure, direction: String(dir), head_direction: String(dir), size: 's', action });
-  if (action === 'wlk') params.set('frame', String(frame));
-  return `${BASE}?${params.toString()}`;
+export function habboDirection(view: ScreenDir, action: HabboAction): number {
+  return DIR[(action === 'sit' && SIT_VIEW[view]) || view] ?? DIR.s;
 }
 
-/** Miniatura do editor: só a cabeça, ou o corpo inteiro (que o estilo recorta na altura da peça). */
-export function habboThumbUrl(figure: string, headOnly: boolean): string {
-  const params = new URLSearchParams({ figure, direction: '2', head_direction: '2', size: headOnly ? 'm' : 's' });
-  if (headOnly) params.set('headonly', '1');
-  return `${BASE}?${params.toString()}`;
+// ---------------------------------------------------------------------------- peças
+
+export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer> }>;
+
+async function inflate(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-interface Loaded {
-  img: HTMLImageElement;
-  ready: boolean;
-  failedAt: number;
+interface Library {
+  swf: Swf;
+  manifest: Manifest;
+  prefix: string;
+  /** Camadas já decodificadas (null = o asset não existe), por nome. */
+  layers: Map<string, Layer | null>;
+  bitmaps: Map<number, Promise<Pixels>>;
 }
 
-const images = new Map<string, Loaded>();
+/** Guarda a promessa; a que falha é esquecida depois da espera, para dar outra chance. */
+function remember<T>(cache: Map<string, Promise<T>>, key: string, make: () => Promise<T>): Promise<T> {
+  let hit = cache.get(key);
+  if (!hit) {
+    hit = make();
+    cache.set(key, hit);
+    hit.catch(() => setTimeout(() => cache.delete(key), RETRY_MS));
+  }
+  return hit;
+}
+
+export class HabboParts {
+  private readonly core = new Map<string, Promise<{ data: FigureData; map: Map<string, string> }>>();
+  private readonly libraries = new Map<string, Promise<Library>>();
+
+  constructor(
+    private readonly fetcher: Fetcher = (url) => fetch(url),
+    private readonly unzip: (data: Uint8Array) => Promise<Uint8Array> = inflate,
+  ) {}
+
+  private async file(name: string): Promise<Uint8Array> {
+    const res = await this.fetcher(BASE + name);
+    if (!res.ok) throw new Error(`${name}: ${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
+  private index(): Promise<{ data: FigureData; map: Map<string, string> }> {
+    return remember(this.core, 'index', async () => {
+      const [data, map] = await Promise.all([this.file('figuredata.xml'), this.file('figuremap.xml')]);
+      const text = new TextDecoder();
+      return { data: parseFigureData(text.decode(data)), map: parseFigureMap(text.decode(map)) };
+    });
+  }
+
+  private library(name: string): Promise<Library> {
+    return remember(this.libraries, name, async () => {
+      const swf = await parseSwf(await this.file(`${name}.swf`), this.unzip);
+      const id = [...swf.names].find(([n]) => n.endsWith('_manifest'))?.[1];
+      const xml = id === undefined ? undefined : swf.binaries.get(id);
+      if (!xml) throw new Error(`${name}: no manifest`);
+      return { swf, manifest: parseManifest(new TextDecoder().decode(xml)), prefix: name, layers: new Map(), bitmaps: new Map() };
+    });
+  }
+
+  private async decode(lib: Library, asset: string): Promise<void> {
+    if (lib.layers.has(asset)) return;
+    const alias = lib.manifest.aliases.get(asset);
+    const real = alias?.link ?? asset;
+    const offset = lib.manifest.offsets.get(asset) ?? lib.manifest.offsets.get(real);
+    const id = lib.swf.names.get(`${lib.prefix}_${real}`);
+    const bitmap = id === undefined ? undefined : lib.swf.bitmaps.get(id);
+    if (id === undefined || !offset || !bitmap) {
+      lib.layers.set(asset, null);
+      return;
+    }
+    let pixels = lib.bitmaps.get(id);
+    if (!pixels) lib.bitmaps.set(id, (pixels = decodeBitmap(bitmap, this.unzip)));
+    lib.layers.set(asset, { ...(await pixels), offset, flip: !!alias?.flip });
+  }
+
+  /** Um quadro da figura. `only` limita as camadas (miniatura de cabeça). */
+  async render(figure: string, direction: number, action: HabboAction, frame: number, only?: ReadonlySet<string>): Promise<Pixels> {
+    const { data, map } = await this.index();
+    const parts: FigurePart[] = figureParts(data, figure).filter((p) => !only || only.has(p.type));
+    const loaded = new Map<string, Library>();
+    for (const part of parts) {
+      const name = libraryOf(map, part);
+      if (!name) continue;
+      const lib = loaded.get(name) ?? (await this.library(name));
+      loaded.set(name, lib);
+      // uma passada anota o que a montagem vai pedir; o que falta é decodificado antes dela
+      for (;;) {
+        const wanted: string[] = [];
+        findLayer(
+          (_, asset) => {
+            const known = lib.layers.get(asset);
+            if (known === undefined) wanted.push(asset);
+            return known ?? null;
+          },
+          name,
+          part,
+          action,
+          direction,
+          frame,
+        );
+        if (!wanted.length) break;
+        for (const asset of wanted) await this.decode(lib, asset);
+      }
+    }
+    return composeFigure(parts, map, (name, asset) => loaded.get(name)?.layers.get(asset) ?? null, action, direction, frame);
+  }
+}
+
+// ---------------------------------------------------------------------------- desenho no navegador
+
+const parts = new HabboParts();
 const sprites = new Map<string, Sprite>();
-/** O último sprite desenhado de cada figura, em pé e sentada: segura o visual enquanto o próximo quadro não chega. */
+/** O último sprite desenhado de cada figura, em pé e sentada: segura o visual enquanto o próximo quadro não fica pronto. */
 const latest = new Map<string, Sprite>();
+/** Figuras com a montagem em andamento ou já feita (a que falha sai daqui depois da espera). */
+const prepared = new Set<string>();
 
 /** Abre espaço tirando só as mais antigas (o Map guarda a ordem de entrada). */
 function makeRoom(map: Map<string, unknown>): void {
   for (const key of map.keys()) {
-    if (map.size < MAX_IMAGES) return;
+    if (map.size < MAX_SPRITES) return;
     map.delete(key);
   }
 }
 
-/** A imagem já pronta; na primeira chamada ela começa a carregar e o desenho próprio continua até chegar. */
-function habboImage(url: string): HTMLImageElement | null {
-  const hit = images.get(url);
-  if (hit?.ready) return hit.img;
-  if (hit && (!hit.failedAt || Date.now() - hit.failedAt < RETRY_MS)) return null;
-  if (typeof Image === 'undefined') return null;
-  images.delete(url);
-  makeRoom(images);
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  const entry: Loaded = { img, ready: false, failedAt: 0 };
-  images.set(url, entry);
-  img.onload = () => {
-    entry.ready = true;
-  };
-  img.onerror = () => {
-    entry.failedAt = Date.now();
-  };
-  img.src = url;
-  return null;
+function visibleRect({ width, height, rgba }: Pixels): Rect {
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (rgba[(y * width + x) * 4 + 3] <= 16) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  return x1 < 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
-/** Retângulo dos pixels visíveis da imagem, para o escritório não ler o canvas a cada quadro. */
-function visibleRect(ctx: CanvasRenderingContext2D, w: number, h: number): Rect {
-  try {
-    const data = ctx.getImageData(0, 0, w, h).data;
-    let x0 = w;
-    let y0 = h;
-    let x1 = -1;
-    let y1 = -1;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (data[(y * w + x) * 4 + 3] <= 16) continue;
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-    }
-    return x1 < 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-  } catch {
-    return { x: 0, y: 0, w, h };
+export function toCanvas(pixels: Pixels): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
+  canvas.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(pixels.rgba), pixels.width, pixels.height), 0, 0);
+  return canvas;
+}
+
+const frameKey = (figure: string, direction: number, action: HabboAction, frame: number): string => `${figure}|${direction}|${action}|${frame}`;
+
+/** Todos os quadros que o escritório pode pedir de uma figura. */
+function allFrames(): [number, HabboAction, number][] {
+  const out: [number, HabboAction, number][] = [];
+  for (let d = 0; d < 8; d++) {
+    out.push([d, 'std', 0]);
+    for (let f = 0; f < 4; f++) out.push([d, 'wlk', f]);
+    if (d % 2 === 0) out.push([d, 'sit', 0]);
+  }
+  return out;
+}
+
+/** Monta a figura inteira, começando pelo quadro pedido agora. */
+async function prepare(figure: string, first: [number, HabboAction, number], source: HabboParts): Promise<void> {
+  for (const [direction, action, frame] of [first, ...allFrames()]) {
+    const key = frameKey(figure, direction, action, frame);
+    if (sprites.has(key)) continue;
+    const pixels = await source.render(figure, direction, action, frame);
+    makeRoom(sprites);
+    sprites.set(key, {
+      canvas: toCanvas(pixels),
+      ax: ANCHOR_X,
+      ay: action === 'sit' ? SIT_Y : FEET_Y,
+      opaque: visibleRect(pixels),
+      scale: SPRITE_SCALE,
+    });
   }
 }
-
-/** Âncora na imagem `size=s` (33x56): o centro do tile em x e, em y, o chão sob os pés ou sob o quadril sentado. */
-const ANCHOR_X = 16;
-const FEET_Y = 53;
-/** O quadril sentado fica 6 px acima da âncora, como no desenho próprio (AVATAR_SEAT_HIP_Z). */
-const SIT_Y = 51;
 
 /**
- * Sprite do Habbo já ancorado. Enquanto a imagem não chega, vale o último da mesma figura na mesma postura (virar ou dar
- * um passo não troca o personagem pelo desenho próprio); null se nada dela chegou ainda, como sem conexão.
+ * Sprite da figura já ancorado, ou null se nada dela ficou pronto ainda (peças carregando ou não baixadas). Enquanto o
+ * quadro pedido não existe, vale o último da mesma figura na mesma postura.
  */
-export function habboSprite(url: string, action: HabboAction): Sprite | null {
-  const stance = `${new URL(url).searchParams.get('figure')}|${action === 'sit'}`;
-  const cached = sprites.get(url);
-  if (cached) {
-    latest.set(stance, cached);
-    return cached;
+export function habboSprite(figure: string, view: ScreenDir, action: HabboAction, frame: number, source: HabboParts = parts): Sprite | null {
+  if (typeof document === 'undefined') return null;
+  const direction = habboDirection(view, action);
+  const stance = `${figure}|${action === 'sit'}`;
+  const key = frameKey(figure, direction, action, frame);
+  const hit = sprites.get(key);
+  if (hit) {
+    latest.set(stance, hit);
+    return hit;
   }
-  const img = habboImage(url);
-  if (!img) return latest.get(stance) ?? null;
-  makeRoom(sprites);
-  const canvas = document.createElement('canvas');
-  canvas.width = img.naturalWidth || img.width;
-  canvas.height = img.naturalHeight || img.height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, 0, 0);
-  const sprite: Sprite = { canvas, ax: ANCHOR_X, ay: action === 'sit' ? SIT_Y : FEET_Y, opaque: visibleRect(ctx, canvas.width, canvas.height) };
-  sprites.set(url, sprite);
-  makeRoom(latest);
-  latest.set(stance, sprite);
-  return sprite;
+  if (!prepared.has(figure)) {
+    prepared.add(figure);
+    prepare(figure, [direction, action, frame], source).then(
+      // pronta: se o cache descartar quadros dela mais tarde, são montados de novo
+      () => prepared.delete(figure),
+      (err) => {
+        console.warn('[art] não deu para montar o avatar do Habbo (npm run habbo:assets?)', err);
+        setTimeout(() => prepared.delete(figure), RETRY_MS);
+      },
+    );
+  }
+  return latest.get(stance) ?? null;
 }
+
+/** Quadro de frente (3/4) para as miniaturas do editor: a figura inteira ou só a cabeça. */
+export function habboThumb(figure: string, headOnly: boolean): Promise<Pixels> {
+  return parts.render(figure, 2, 'std', 0, headOnly ? HEAD_LAYERS : undefined);
+}
+
+export { AVATAR_HEIGHT, AVATAR_WIDTH };

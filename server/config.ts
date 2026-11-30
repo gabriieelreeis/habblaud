@@ -50,6 +50,8 @@ export interface ServerConfig {
    * docker-up passa) fica desligado.
    */
   presentations?: { dir: string; hostDir: string };
+  /** Pasta das peças do Habbo baixadas (`npm run habbo:assets`); sem ela, os avatares usam o desenho próprio. */
+  habboAssetsDir: string;
   /**
    * Imagens nas mensagens (server/messages/images.ts): `dir` = onde o servidor grava (no Docker, a montagem gravável
    * só desta pasta); `hostDir` = a mesma pasta no computador do usuário (vai no texto da mensagem). Padrão
@@ -279,6 +281,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     messages: messagesOffReason(env, host, inDocker) === undefined,
     timeline: !env.HABBLAUD_TIMELINE?.trim() || isTruthy(env.HABBLAUD_TIMELINE),
     presentations: presentationsConfig(env, home, inDocker),
+    habboAssetsDir: resolve(env.HABBLAUD_HABBO_ASSETS_DIR?.trim() || (inDocker ? '/habbo-assets' : join(home, '.habblaud', 'habbo-assets'))),
     messageImages: messageImagesConfig(env, home, inDocker),
     rootDir,
     version: pkg.version,
