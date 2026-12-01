@@ -153,6 +153,17 @@ const BACKGROUND_RESULT_TEXT = SPECIAL.backgroundResult().text;
 const PREFIX_HISTORY = 120;
 /** Tempo que uma sessão precisa ficar fora do registro para ser dada como encerrada. */
 const CLOSE_AFTER_MISSING_MS = 1_500;
+
+/** Um registro por sessão: com dois da mesma, fica o que começou por último. */
+function newestPerSession<T extends { sessionId: string; startedAt?: number; updatedAt?: number }>(entries: T[]): T[] {
+  const age = (e: T): number => e.startedAt ?? e.updatedAt ?? 0;
+  const newest = new Map<string, T>();
+  for (const e of entries) {
+    const other = newest.get(e.sessionId);
+    if (!other || age(e) > age(other)) newest.set(e.sessionId, e);
+  }
+  return entries.filter((e) => newest.get(e.sessionId) === e);
+}
 /**
  * Registro "idle" (de uma versão que grava "shell") por este tempo = nenhum shell em segundo plano rodando;
  * a folga cobre a notificação de término ainda a caminho do transcript.
@@ -288,10 +299,12 @@ export class ClaudeWatcher implements AgentSource {
         this.watchDir(join(acc.dir, 'sessions'));
       }
       const res = reader.poll();
-      const info: SourceInfo = { label: acc.id, path: acc.detected.configDir, sessions: res.entries.length, ok: res.ok };
+      // registro que sobrou de antes de um desligamento (no Docker não dá para conferir o processo): vale o mais novo
+      const entries = newestPerSession(res.entries);
+      const info: SourceInfo = { label: acc.id, path: acc.detected.configDir, sessions: entries.length, ok: res.ok };
       if (res.error) info.error = res.error;
       this.sourceInfo.set(acc.dir, info);
-      for (const entry of res.entries) {
+      for (const entry of entries) {
         const key = `${acc.id}:${entry.pid}`;
         seen.add(key);
         try {
@@ -300,7 +313,7 @@ export class ClaudeWatcher implements AgentSource {
           log.warnOnce(`session:${key}:${errMsg(err)}`, tr('Sessão {0}: {1}', [key, errMsg(err)]));
         }
       }
-      this.opts.defaults?.wantJobs(acc.id, res.entries.flatMap((e) => (e.jobId ? [e.jobId] : [])));
+      this.opts.defaults?.wantJobs(acc.id, entries.flatMap((e) => (e.jobId ? [e.jobId] : [])));
     }
     const now = this.now();
     for (const [key, t] of [...this.sessions]) {

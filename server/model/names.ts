@@ -106,17 +106,19 @@ export class NameStore {
     }
   }
 
-  /** Nome de `key`: o persistido, se não colidir com `used`; senão um novo do pool. */
+  /**
+   * Nome de `key`: o persistido, se não colidir com `used`; senão um do pool. O sorteio só é guardado para quem ainda
+   * não tinha nada: com o nome salvo ocupado por um instante, ele vale só enquanto dura o conflito.
+   */
   assign(key: string, used: ReadonlySet<string>): PersonName {
     const stored = this.names.get(key);
-    if (stored && !used.has(stored.name)) {
+    if (stored) {
       stored.at = this.now();
       this.scheduleFlush();
-      return { name: stored.name, look: stored.look };
+      return used.has(stored.name) ? pickName(key, used) : { name: stored.name, look: stored.look };
     }
     const person = pickName(key, used);
-    // Nome trocado por conflito: a aparência guardada continua (é ela que reconhece o agente).
-    this.remember(key, person, stored?.seed !== undefined ? { seed: stored.seed, parts: stored.parts } : undefined);
+    this.remember(key, person);
     return person;
   }
 
@@ -172,6 +174,15 @@ export class NameStore {
     if (!c) return;
     c.at = this.now();
     c.owner = sessionId;
+    this.scheduleFlush();
+  }
+
+  /** Devolve o personagem da sala a quem era o dono (ou a ninguém). */
+  setOwner(roomId: string, owner: string | undefined): void {
+    const c = this.rooms.get(roomId);
+    if (!c) return;
+    if (owner === undefined) delete c.owner;
+    else c.owner = owner;
     this.scheduleFlush();
   }
 

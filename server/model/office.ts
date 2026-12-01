@@ -146,6 +146,10 @@ interface AgentRecord {
   synthWait?: { id: string; prev?: Activity };
   /** Balão "Esperando o shell" sintetizado neste episódio do status 'shell' (e a atividade que ele cobriu). */
   shellWait?: { id: string; prev?: Activity };
+  /** Está com um nome de passagem porque o guardado para a sessão estava ocupado. */
+  displaced?: boolean;
+  /** Levou o personagem da sala sem ter nada guardado: a quem devolver se a sessão de verdade for outra. */
+  borrowedFrom?: { owner?: string };
 }
 
 /** O que terminou (para a atividade 'ShellDone' e o aviso). */
@@ -341,6 +345,8 @@ export class Office {
     }
     const roomId = normalizeCwd(p.cwd);
     this.ensureRoom(roomId, now);
+    const known = this.deps.names.get(p.sessionId);
+    const previousOwner = this.deps.names.character(roomId)?.owner;
     const chosen = this.roomCharacter(roomId, p.id, p.sessionId);
     // A mesma sessão retomada noutro processo (ex.: "Assumir aqui") mantém o nome, mesmo com o processo antigo
     // ainda saindo do escritório.
@@ -376,6 +382,9 @@ export class Office {
     }
     if (p.status === 'waiting') info.waitingFor = p.waitingFor ?? tr('responder no terminal');
     const rec: AgentRecord = { info, history: [] };
+    // o Claude Code começa com um id de sessão provisório: se ele levar o personagem da sala, é só emprestado
+    if (chosen && !known && previousOwner !== p.sessionId) rec.borrowedFrom = { owner: previousOwner };
+    if (!chosen && known && known.name !== person.name) rec.displaced = true;
     if (p.status === 'working') rec.turnStart = now;
     this.agents.set(p.id, rec);
     const acc = this.deps.accountName(p.account);
@@ -388,20 +397,80 @@ export class Office {
     const rec = this.agents.get(id);
     if (!rec || rec.info.sessionId === sessionId) return;
     const info = rec.info;
+    // Sessão que já tem personagem guardado (retomada, ou o id de verdade depois do provisório): vale o guardado, e
+    // nada do que este processo tinha é gravado por cima.
+    if (this.deps.names.get(sessionId) || this.deps.names.character(info.roomId)?.owner === sessionId) {
+      this.adoptSaved(rec, sessionId);
+    }
     // Personagem do projeto: o nome escolhido não vira o nome sorteado da sessão nova, e a sessão nova vira a dona dele
     // (se outro agente da sala salvou por último, o dono é ele e fica como está).
-    if (info.custom) {
+    else if (info.custom) {
       const owner = this.deps.names.character(info.roomId)?.owner;
       if (owner === undefined || owner === info.sessionId) this.deps.names.claimCharacter(info.roomId, sessionId);
     } else {
       this.deps.names.remember(sessionId, { name: info.name, look: info.look }, { seed: info.seed, parts: info.parts });
     }
     info.sessionId = sessionId;
+    delete rec.borrowedFrom;
+    this.restoreDisplaced();
     info.tasks = [];
     info.stats = zeroStats();
     delete info.title;
     this.addActivity(id, { id: `${id}#clear:${++this.seq}`, at: this.now(), ...SPECIAL.cleared() }, true);
     this.markDirty();
+  }
+
+  /** O processo passa a ser a sessão `sessionId`, que já tem personagem: ele volta como foi salvo. */
+  private adoptSaved(rec: AgentRecord, sessionId: string): void {
+    const info = rec.info;
+    const { names } = this.deps;
+    if (rec.borrowedFrom && names.character(info.roomId)?.owner === info.sessionId) names.setOwner(info.roomId, rec.borrowedFrom.owner);
+    const room = names.character(info.roomId);
+    const own = room?.owner === sessionId ? room : undefined;
+    const person = own ?? names.get(sessionId)!;
+    const look = own ?? names.appearance(sessionId);
+    rec.displaced = this.nameHeld(person.name, info.id, sessionId);
+    if (!rec.displaced) info.name = person.name;
+    info.look = person.look;
+    if (look) {
+      info.seed = look.seed;
+      if (look.parts) info.parts = { ...look.parts };
+      else delete info.parts;
+    } else {
+      names.setAppearance(sessionId, { seed: info.seed });
+    }
+    if (own) {
+      info.custom = true;
+      names.claimCharacter(info.roomId, sessionId);
+    } else {
+      delete info.custom;
+    }
+  }
+
+  /** Outra sessão do escritório está usando o nome? (o processo antigo da própria sessão não conta) */
+  private nameHeld(name: string, id: string, sessionId: string): boolean {
+    const key = nameKey(name);
+    for (const r of this.agents.values()) {
+      if (r.info.id !== id && r.info.sessionId !== sessionId && r.removeAt === undefined && nameKey(r.info.name) === key) return true;
+    }
+    return false;
+  }
+
+  /** Quem ficou com um nome de passagem porque o dele estava ocupado volta a ser quem era. */
+  private restoreDisplaced(): void {
+    for (const rec of this.agents.values()) {
+      const info = rec.info;
+      if (!rec.displaced || info.kind !== 'main') continue;
+      const { names } = this.deps;
+      const room = names.character(info.roomId);
+      const own = room?.owner === info.sessionId ? room : undefined;
+      const person = own ?? names.get(info.sessionId);
+      if (!person || this.nameHeld(person.name, info.id, info.sessionId)) continue;
+      info.name = person.name;
+      info.look = person.look;
+      if (own) info.custom = true;
+      rec.displaced = false;
+    }
   }
 
   setStatus(id: string, status: AgentStatus, waitingFor?: string): void {
