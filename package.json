@@ -27,6 +27,7 @@
     "test": "vitest run",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "habbo:assets": "tsx scripts/habbo-assets.ts",
+    "habbo:furni": "tsx scripts/habbo-furni.ts",
     "docker:up": "tsx scripts/docker-up.ts",
     "docker:down": "tsx scripts/docker-up.ts --down",
     "docker:logs": "docker compose logs -f habblaud",

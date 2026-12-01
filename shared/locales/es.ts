@@ -4014,4 +4014,5 @@ export const ES: Readonly<Record<string, string>> = {
   "Peças do Habbo: monta {0} em {1}, somente leitura.": "Piezas de Habbo: monta {0} en {1}, solo lectura.",
   "Editar visual": "Editar look",
   "Voltar": "Volver",
+  "Mobis do Habbo: monta {0} em {1}, somente leitura.": "Furnis de Habbo: monta {0} en {1}, solo lectura.",
 };

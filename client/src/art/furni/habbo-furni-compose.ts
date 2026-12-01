@@ -21,6 +21,8 @@ export interface FurniSpec {
   layerCount: number;
   layers: Map<number, Partial<FurniLayer>>;
   directions: Map<number, Map<number, Partial<FurniLayer>>>;
+  /** Cores do mobi: por número de cor, o tom de cada camada. */
+  colors: Map<number, Map<number, string>>;
   /** Tamanho em tiles na direção 0. */
   width: number;
   length: number;
@@ -55,12 +57,17 @@ export function parseFurni(xml: { assets: string; visualization: string; logic: 
   for (const [, id, inner] of (/<directions>(.*?)<\/directions>/s.exec(body)?.[1] ?? '').matchAll(/<direction id="(\d+)"\s*(?:\/>|>(.*?)<\/direction>)/gs)) {
     directions.set(Number(id), layerMap(inner ?? ''));
   }
+  const colors: FurniSpec['colors'] = new Map();
+  for (const [, id, inner] of body.matchAll(/<color id="(\d+)"\s*>(.*?)<\/color>/gs)) {
+    colors.set(Number(id), new Map([...inner.matchAll(/<colorLayer ([^>]*?)\/?>/g)].map((m) => [Number(attributes(m[1]).id), attributes(m[1]).color])));
+  }
   const dimensions = attributes(/<dimensions ([^>]*)\/?>/.exec(xml.logic)?.[1] ?? '');
   return {
     assets,
     layerCount: Number(attributes(head).layerCount ?? 1),
     layers: layerMap(general?.[1] ?? ''),
     directions,
+    colors,
     width: Number(dimensions.x ?? 1),
     length: Number(dimensions.y ?? 1),
   };
@@ -72,6 +79,7 @@ export interface FurniPiece {
   alpha: number;
   add: boolean;
   shadow: boolean;
+  tint?: string;
 }
 
 /** Opacidade com que o Habbo desenha a sombra do chão. */
@@ -87,7 +95,9 @@ export function availableDirection(spec: FurniSpec, name: string, direction: num
 }
 
 /** As camadas de uma direção, de trás para a frente, com a sombra primeiro. */
-export function furniPieces(spec: FurniSpec, name: string, direction: number, frame = 0, size = 64): FurniPiece[] {
+/** `color`: o número de cor do mobi (o do `classname*N`); sem ele vale a primeira que o mobi define, se houver. */
+export function furniPieces(spec: FurniSpec, name: string, direction: number, frame = 0, size = 64, color?: number): FurniPiece[] {
+  const tints = spec.colors.get(color ?? [...spec.colors.keys()].sort((a, b) => a - b)[0]);
   const out: FurniPiece[] = [];
   const asset = (letter: string): FurniAsset | undefined =>
     spec.assets.get(`${name}_${size}_${letter}_${direction}_${frame}`) ?? spec.assets.get(`${name}_${size}_${letter}_${direction}_0`);
@@ -99,7 +109,8 @@ export function furniPieces(spec: FurniSpec, name: string, direction: number, fr
     const found = asset(String.fromCharCode(97 + i));
     if (!found) continue;
     const props = { ...spec.layers.get(i), ...own?.get(i) };
-    layers.push({ asset: found, z: props.z ?? 0, alpha: props.alpha ?? 255, add: !!props.add, shadow: false });
+    const tint = tints?.get(i);
+    layers.push({ asset: found, z: props.z ?? 0, alpha: props.alpha ?? 255, add: !!props.add, shadow: false, ...(tint ? { tint } : {}) });
   }
   // a ordenação é estável: com a mesma profundidade vale a ordem das letras
   return [...out, ...layers.sort((a, b) => a.z - b.z)];
@@ -122,6 +133,7 @@ export interface FurniFrame {
 
 function paint(into: Pixels, bitmap: Pixels, left: number, top: number, piece: FurniPiece): void {
   const { rgba } = into;
+  const tint = piece.tint ? [0, 2, 4].map((i) => parseInt(piece.tint!.padStart(6, '0').slice(i, i + 2), 16)) : null;
   for (let y = 0; y < bitmap.height; y++) {
     for (let x = 0; x < bitmap.width; x++) {
       const from = (y * bitmap.width + (piece.asset.flip ? bitmap.width - 1 - x : x)) * 4;
@@ -129,9 +141,11 @@ function paint(into: Pixels, bitmap: Pixels, left: number, top: number, piece: F
       if (!alpha) continue;
       const to = ((top + y) * into.width + left + x) * 4;
       const under = rgba[to + 3];
+      // luz sobre o vazio não aparece (no jogo ela se soma ao que está atrás)
+      if (piece.add && !under) continue;
       const out = alpha + (under * (255 - alpha)) / 255;
       for (let c = 0; c < 3; c++) {
-        const value = piece.shadow ? 0 : bitmap.rgba[from + c];
+        const value = piece.shadow ? 0 : tint ? (bitmap.rgba[from + c] * tint[c]) / 255 : bitmap.rgba[from + c];
         if (piece.add && under) rgba[to + c] = rgba[to + c] + (value * alpha) / 255;
         else rgba[to + c] = Math.round((value * alpha + (rgba[to + c] * under * (255 - alpha)) / 255) / out);
       }
@@ -162,4 +176,44 @@ export function composeFurni(pieces: readonly FurniPiece[], bitmapOf: (source: s
     paint(ahead ? front! : base, p.bitmap, p.left - x0, p.top - y0, p.piece);
   }
   return { ax: -x0, ay: -y0, base, front };
+}
+
+/** Abaixo desta luminância um pixel é contorno. */
+const OUTLINE_LUMA = 48;
+
+/**
+ * Reduz um quadro à metade, para o cenário do escritório (que é desenhado na resolução base), com o ponto de apoio
+ * caindo num pixel inteiro. De cada bloco de 2 x 2: some se só um pixel for visível; fica o contorno se houver; senão a
+ * média dos visíveis.
+ */
+export function halveFrame(pixels: Pixels, ax: number, ay: number): { ax: number; ay: number; pixels: Pixels } {
+  const padX = ax % 2 === 0 ? 0 : 1;
+  const padY = ay % 2 === 0 ? 0 : 1;
+  const width = Math.max(1, Math.ceil((pixels.width + padX) / 2));
+  const height = Math.max(1, Math.ceil((pixels.height + padY) / 2));
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const seen: number[] = [];
+      let dark = -1;
+      let darkest = OUTLINE_LUMA;
+      for (let k = 0; k < 4; k++) {
+        const sx = x * 2 + (k & 1) - padX;
+        const sy = y * 2 + (k >> 1) - padY;
+        if (sx < 0 || sy < 0 || sx >= pixels.width || sy >= pixels.height) continue;
+        const i = (sy * pixels.width + sx) * 4;
+        if (pixels.rgba[i + 3] < 24) continue;
+        seen.push(i);
+        const luma = pixels.rgba[i] * 0.3 + pixels.rgba[i + 1] * 0.59 + pixels.rgba[i + 2] * 0.11;
+        if (pixels.rgba[i + 3] > 200 && luma < darkest) {
+          darkest = luma;
+          dark = i;
+        }
+      }
+      if (seen.length < 2) continue;
+      const to = (y * width + x) * 4;
+      for (let c = 0; c < 4; c++) rgba[to + c] = dark >= 0 ? pixels.rgba[dark + c] : Math.round(seen.reduce((sum, i) => sum + pixels.rgba[i + c], 0) / seen.length);
+    }
+  }
+  return { ax: (ax + padX) / 2, ay: (ay + padY) / 2, pixels: { width, height, rgba } };
 }
