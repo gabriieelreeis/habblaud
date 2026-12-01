@@ -235,7 +235,8 @@ export async function habboFrame(figure: string, view: ScreenDir, r: HabboReques
   const hand = itemHand(r.held, r.pose);
   if (hand) {
     const item = renderHeld(r.look, shown, drawn);
-    const at = handPoint(pixels, hand);
+    // a raquete é segurada pelo cabo: vai na ponta do braço
+    const at = (r.held === 'paddle' ? pixels.rightGrip : undefined) ?? handPoint(pixels, hand);
     if (item && at) attach(pixels, item, at);
   }
   if (r.costume) {

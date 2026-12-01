@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxOrder, drawsBefore, fromIso, isoBounds, isoSort, isoX, isoY, type Box, type Sortable } from './iso';
+import { boxOrder, drawsBefore, fromIso, isoBounds, isoSort, isoX, isoY, type Box, type Sortable, seatBias } from './iso';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Box => ({ x0, y0, x1, y1 });
 const item = (name: string, b: Box, bias = 0): Sortable & { name: string } => ({ name, box: b, rect: isoBounds(b, 40), bias });
@@ -65,5 +65,24 @@ describe('isoSort', () => {
     const pot = item('vaso', box(0, 16, 16, 32));
     const out = isoSort([pot, shelf]).map((i) => i.name);
     expect(out).toEqual(['estante', 'vaso']);
+  });
+});
+
+describe('quem divide um assento', () => {
+  const sofa = { x0: 40, y0: 96, x1: 72, y1: 112 };
+
+  it('desenha por cima quem está mais perto da câmera, entre a base e a frente do móvel', () => {
+    const [left, right] = [seatBias(sofa, 48, 102), seatBias(sofa, 64, 102)];
+    expect(right).toBeGreaterThan(left);
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeLessThan(1);
+    expect(seatBias(sofa, 900, 900)).toBeLessThan(1);
+  });
+
+  it('na ordem de desenho do escritório: base, quem está à esquerda, quem está à direita, frente', () => {
+    const rect = { x: 0, y: 0, w: 10, h: 10 };
+    const item = (id: string, bias: number) => ({ id, box: sofa, rect, bias });
+    const items = [item('front', 1), item('right', seatBias(sofa, 64, 102)), item('base', 0), item('left', seatBias(sofa, 48, 102))];
+    expect(isoSort(items).map((i) => i.id)).toEqual(['base', 'left', 'right', 'front']);
   });
 });
