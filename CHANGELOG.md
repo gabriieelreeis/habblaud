@@ -190,6 +190,10 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Editar o visual pelo celular:** o acesso remoto não permitia editar personagens (o lápis ficava escondido e o
+  servidor recusava a gravação). Agora a edição vale em qualquer sessão remota com login, menos com `none` em
+  `HABBLAUD_REMOTE_ALLOW`. No celular, **Editar visual** abre uma tela cheia própria, com a prévia sempre à vista,
+  abas e cores em faixas que rolam, miniaturas maiores e **Salvar** e **Cancelar** presos ao rodapé.
 - **Visuais perdidos depois de reiniciar o computador:** o Claude Code retomado começa com um id de sessão
   provisório; o escritório sorteava um personagem para ele e, na troca para o id de verdade, gravava o sorteio por
   cima do nome e do visual salvos. Agora a sessão volta como foi salva, um nome ocupado por um instante não apaga o
