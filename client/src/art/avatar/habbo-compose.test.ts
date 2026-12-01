@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   AVATAR_HEIGHT,
   AVATAR_WIDTH,
+  choicesFor,
   composeFigure,
   decodeBitmap,
   drawOrder,
   figureParts,
+  findLayer,
   libraryOf,
   parseFigureData,
   parseFigureMap,
@@ -89,21 +91,37 @@ describe('montagem', () => {
   const head = [{ type: 'hd', id: '1', color: '804020' }];
 
   it('posiciona pelo deslocamento e multiplica pela cor', () => {
-    const out = composeFigure(head, map, only('h_std_hd_1_2_0'), 'std', 2, 0);
+    const out = composeFigure(head, map, only('h_std_hd_1_2_0'), { body: 'std', frame: 0 }, 2);
     expect(out.width * out.height).toBe(AVATAR_WIDTH * AVATAR_HEIGHT);
     expect(at(out.rgba, 10)).toEqual([128, 64, 32, 255]);
     expect(at(out.rgba, 11)).toEqual([0, 0, 0, 255]);
   });
 
   it('as direções 4 a 6 espelham o desenho da 2 a 0', () => {
-    const out = composeFigure(head, map, only('h_std_hd_1_2_0'), 'std', 4, 0);
+    const out = composeFigure(head, map, only('h_std_hd_1_2_0'), { body: 'std', frame: 0 }, 4);
     expect(at(out.rgba, AVATAR_WIDTH - 11)).toEqual([128, 64, 32, 255]);
     expect(at(out.rgba, AVATAR_WIDTH - 12)).toEqual([0, 0, 0, 255]);
   });
 
   it('sem desenho próprio da ação, usa o parado', () => {
-    const out = composeFigure(head, map, only('h_std_hd_1_2_0'), 'wlk', 2, 3);
+    const out = composeFigure(head, map, only('h_std_hd_1_2_0'), { body: 'wlk', frame: 3 }, 2);
     expect(at(out.rgba, 10)[3]).toBe(255);
+  });
+
+  it('devolve o centro da cabeça e a desce junto com os deslocamentos', () => {
+    const still = composeFigure(head, map, only('h_std_hd_1_2_0'), { body: 'std', frame: 0 }, 2);
+    const low = composeFigure(head, map, only('h_std_hd_1_2_0'), { body: 'std', frame: 0, headDy: 4, lift: -1 }, 2);
+    expect(still.head).toEqual({ x: 11, y: 90.5 });
+    expect(low.head).toEqual({ x: 11, y: 93.5 });
+  });
+
+  it('o braço levantado usa o aceno e, no direito, o espelho do esquerdo', () => {
+    const r = { body: 'std', frame: 0, left: { action: 'wav', frame: 1 }, right: { action: 'wav', frame: 0, mirrored: true } } as const;
+    expect(choicesFor('ls', r)[0]).toEqual({ action: 'wav', frame: 1, crossed: undefined });
+    expect(choicesFor('rs', r)[0]).toEqual({ action: 'wav', frame: 0, crossed: true });
+    const asked: string[] = [];
+    findLayer((_, asset) => (asked.push(asset), null), 'lib', { type: 'rs', id: '9' }, choicesFor('rs', r), 2);
+    expect(asked[0]).toBe('h_wav_ls_9_4_0');
   });
 
   it('sentado de frente, o sapato vai por cima', () => {

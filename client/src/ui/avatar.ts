@@ -2,6 +2,7 @@
 import { partsKey } from '../../../shared/appearance';
 import type { AgentInfo } from '../../../shared/types';
 import { avatarCanvas } from '../art';
+import { habboBust, toCanvas } from '../art/avatar/habbo';
 import { h } from './dom';
 
 const cache = new Map<string, { url: string; w: number; h: number }>();
@@ -23,6 +24,20 @@ export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg';
 
 /** Escala inteira do módulo de arte para cada tamanho (pixels sempre nítidos). */
 const SCALE: Record<AvatarSize, number> = { xs: 1, sm: 2, md: 2, lg: 4 };
+
+/** Fotos do Habbo já montadas (ou em montagem), por figura. */
+const busts = new Map<string, Promise<string>>();
+
+/** Sem as peças do Habbo a foto continua sendo a do desenho próprio; a falha é esquecida para tentar de novo depois. */
+function habboPhoto(figure: string): Promise<string> {
+  let hit = busts.get(figure);
+  if (!hit) {
+    hit = habboBust(figure).then((pixels) => toCanvas(pixels).toDataURL('image/png'));
+    busts.set(figure, hit);
+    hit.catch(() => busts.delete(figure));
+  }
+  return hit;
+}
 
 /** Moldura do avatar (caixa com fundo) + imagem em tamanho natural, alinhada pelos ombros. */
 export function createAvatar(agent: AvatarSource, size: AvatarSize): HTMLElement {
@@ -51,6 +66,17 @@ export function updateAvatar(box: HTMLElement, agent: AvatarSource, size: Avatar
     img.width = data.w;
     img.height = data.h;
     img.src = data.url;
+    const figure = agent.parts?.figure;
+    if (figure) {
+      const photo = img;
+      void habboPhoto(figure).then(
+        (url) => {
+          // a moldura pode ter passado a ser de outra pessoa enquanto a foto era montada
+          if (box.dataset.sig === sig) photo.src = url;
+        },
+        () => {},
+      );
+    }
   } catch (err) {
     // A arte ainda pode estar em construção; a moldura vazia continua legível.
     console.warn('[ui] falha ao gerar avatar', err);

@@ -38,7 +38,7 @@ import { renderIsoWall, renderLowWall } from './iso/walls';
 import { renderIsoCar } from './iso/car';
 import { isoSeatPlacement } from './iso/seats';
 import { lookFromAppearance } from './avatar/from-appearance';
-import { habboActionOf, habboFrameCount, habboSprite } from './avatar/habbo';
+import { habboSprite } from './avatar/habbo';
 import { renderAvatar } from './avatar/render';
 
 /** Diagonal da tela de cada direção do mundo (a projeção 2:1 gira o mundo 45°). */
@@ -238,8 +238,8 @@ export function isoCharacterSprite(req: CharacterFrameRequest): Sprite {
   const figure = req.appearance.pieces?.figure;
   if (figure) {
     const view = req.view ?? VIEW_OF_DIR[req.dir];
-    const action = habboActionOf(req.pose, seated);
-    const habbo = habboSprite(figure, view, action, frame % habboFrameCount(action));
+    const look = lookFromAppearance(req.appearance);
+    const habbo = habboSprite(figure, view, { pose: req.pose, frame, seated, held: req.held ?? 'none', costume: costumeFor(req.appearance, req.costume), look });
     if (habbo) return habbo;
   }
   const ak = keyOf(req.appearance);

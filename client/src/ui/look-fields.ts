@@ -4,7 +4,8 @@
 // (preview, groups, value, set, onChange); quem usa guarda o nome, salva e decide o que mandar.
 import { SCREEN_DIRS, type ScreenDir } from '../art/avatar/render';
 import { avatarCanvas2, poseFrameCount, poseFrameDuration, AVATAR_H, AVATAR_W } from '../art';
-import { habboActionOf, habboFrameCount, habboSprite, habboThumb, toCanvas } from '../art/avatar/habbo';
+import { habboSprite, habboThumb, toCanvas } from '../art/avatar/habbo';
+import { lookFromAppearance } from '../art/avatar/from-appearance';
 import { parseFigure, type LookParts } from '../../../shared/appearance';
 import type { Appearance } from '../art/api';
 import { tr } from '../../../shared/i18n';
@@ -486,8 +487,7 @@ export class LookFields {
       const pose = prefersReducedMotion() ? 'stand' : 'walk';
       const figure = a.pieces?.figure;
       if (figure) {
-        const action = habboActionOf(pose, false);
-        const sprite = habboSprite(figure, view, action, this.frame % habboFrameCount(action));
+        const sprite = habboSprite(figure, view, { pose, frame: this.frame % poseFrameCount(pose), seated: false, held: 'none', look: lookFromAppearance(a) });
         if (sprite) {
           g.imageSmoothingEnabled = false;
           g.clearRect(0, 0, w, hgt);

@@ -3,7 +3,9 @@
 // 64 x 110), a única que corpo, cabeça, cabelo, calça e sapato têm; o escritório desenha em meia escala.
 
 export type Inflate = (data: Uint8Array) => Promise<Uint8Array>;
-export type HabboAction = 'std' | 'sit' | 'wlk';
+import type { ArmMove, HabboAction, Recipe } from './habbo-poses';
+
+export type { ArmMove, HabboAction, Recipe };
 
 export const AVATAR_WIDTH = 64;
 export const AVATAR_HEIGHT = 110;
@@ -219,18 +221,77 @@ export type LayerSource = (library: string, asset: string) => Layer | null;
 /** Direções 4, 5 e 6 são o espelho de 2, 1 e 0, com o lado esquerdo e o direito trocados. */
 const MIRRORED_SIDE: Record<string, string> = { lh: 'rh', rh: 'lh', ls: 'rs', rs: 'ls', lc: 'rc', rc: 'lc', li: 'ri', ri: 'li' };
 
-/** O desenho de uma parte para a pose: o da direção, o espelhado, ou o da parte parada quando a ação não tem um. */
-export function findLayer(source: LayerSource, library: string, part: FigurePart, action: HabboAction, direction: number, frame: number): { layer: Layer; mirror: boolean } | null {
-  const mirrored = direction >= 4 && direction <= 6;
-  const poses: [HabboAction, number][] = action === 'std' ? [['std', 0]] : [[action, frame], ['std', 0]];
-  for (const [act, n] of poses) {
-    const own = source(library, `h_${act}_${part.type}_${part.id}_${direction}_${n}`);
+const LEFT_ARM: ReadonlySet<string> = new Set(['lh', 'ls', 'lc', 'li']);
+const RIGHT_ARM: ReadonlySet<string> = new Set(['rh', 'rs', 'rc', 'ri']);
+/** Camadas que sobem e descem com a cabeça. */
+const HEAD_GROUP: ReadonlySet<string> = new Set(['hd', 'fc', 'ey', 'hr', 'hrb', 'ha', 'he', 'ea', 'fa']);
+
+export interface Choice {
+  action: string;
+  frame: number;
+  /** Usa o desenho do outro lado, na direção espelhada, virado. */
+  crossed?: boolean;
+}
+
+/** Os movimentos que uma parte tenta, em ordem: o da receita, o do corpo e, por fim, parado. */
+export function choicesFor(type: string, r: Recipe): Choice[] {
+  const out: Choice[] = [];
+  const arm: ArmMove | undefined = LEFT_ARM.has(type) ? r.left : RIGHT_ARM.has(type) ? r.right : undefined;
+  if (arm) out.push({ action: arm.action, frame: arm.frame, crossed: arm.mirrored });
+  if (type === 'ey') {
+    if (r.eyesClosed) out.push({ action: 'eyb', frame: 0 });
+    if (r.face) out.push({ action: r.face, frame: 0 });
+  }
+  if (type === 'fc') {
+    if (r.talking !== undefined) out.push({ action: 'spk', frame: r.talking });
+    if (r.face) out.push({ action: r.face, frame: 0 });
+  }
+  if (type === 'hd' && r.talking !== undefined) out.push({ action: 'spk', frame: r.talking });
+  if (r.body !== 'std') out.push({ action: r.body, frame: r.frame });
+  out.push({ action: 'std', frame: 0 });
+  return out;
+}
+
+/** O desenho de uma parte numa direção: o próprio ou, nas direções 4 a 6 (e no braço cruzado), um espelhado. */
+export function findLayer(source: LayerSource, library: string, part: FigurePart, choices: readonly Choice[], direction: number): { layer: Layer; mirror: boolean } | null {
+  const other = MIRRORED_SIDE[part.type] ?? part.type;
+  for (const { action, frame, crossed } of choices) {
+    if (crossed) {
+      const opposite = (14 - direction) % 8;
+      const found = source(library, `h_${action}_${other}_${part.id}_${opposite}_${frame}`);
+      if (found) return { layer: found, mirror: !found.flip };
+      continue;
+    }
+    const own = source(library, `h_${action}_${part.type}_${part.id}_${direction}_${frame}`);
     if (own) return { layer: own, mirror: own.flip };
-    if (!mirrored) continue;
-    const other = source(library, `h_${act}_${MIRRORED_SIDE[part.type] ?? part.type}_${part.id}_${6 - direction}_${n}`);
-    if (other) return { layer: other, mirror: !other.flip };
+    if (direction < 4 || direction > 6) continue;
+    const mirrored = source(library, `h_${action}_${other}_${part.id}_${6 - direction}_${frame}`);
+    if (mirrored) return { layer: mirrored, mirror: !mirrored.flip };
   }
   return null;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** Quadro montado, com o centro da cabeça e das mãos (para prender o que o escritório desenha por cima). */
+export interface Composed extends Pixels {
+  head?: Point;
+  leftHand?: Point;
+  rightHand?: Point;
+}
+
+const ANCHOR_OF: Record<string, 'head' | 'leftHand' | 'rightHand'> = { hd: 'head', lh: 'leftHand', rh: 'rightHand' };
+
+/** Braço levantado ou na boca passa na frente da cabeça quando quem olha o vê de frente. */
+function withRaisedArms(order: readonly string[], r: Recipe, direction: number): readonly string[] {
+  const raised: string[] = [];
+  const front = direction >= 1 && direction <= 5;
+  if (front && r.left && r.left.action !== 'crr') raised.push('lh', 'ls', 'lc');
+  if (front && r.right && r.right.action !== 'crr') raised.push('rh', 'rs', 'rc');
+  return raised.length ? [...order.filter((t) => !raised.includes(t)), ...raised] : order;
 }
 
 /** Empilha as camadas num quadro de AVATAR_WIDTH x AVATAR_HEIGHT. */
@@ -238,22 +299,28 @@ export function composeFigure(
   parts: readonly FigurePart[],
   map: ReadonlyMap<string, string>,
   source: LayerSource,
-  action: HabboAction,
+  recipe: Recipe,
   direction: number,
-  frame: number,
-  order: readonly string[] = drawOrder(action, direction),
-): Pixels {
+  order: readonly string[] = withRaisedArms(drawOrder(recipe.body, direction), recipe, direction),
+): Composed {
   const out = new Uint8ClampedArray(AVATAR_WIDTH * AVATAR_HEIGHT * 4);
+  const result: Composed = { width: AVATAR_WIDTH, height: AVATAR_HEIGHT, rgba: out };
   const mirrored = direction >= 4 && direction <= 6;
   for (const type of order) {
+    const dy = (recipe.lift ?? 0) + (HEAD_GROUP.has(type) ? (recipe.headDy ?? 0) : LEFT_ARM.has(type) ? (recipe.leftDy ?? 0) : RIGHT_ARM.has(type) ? (recipe.rightDy ?? 0) : 0);
+    const choices = choicesFor(type, recipe);
     for (const part of parts) {
       if (part.type !== type) continue;
       const library = libraryOf(map, part);
-      const found = library ? findLayer(source, library, part, action, direction, frame) : null;
+      const found = library ? findLayer(source, library, part, choices, direction) : null;
       if (!found) continue;
       const { layer, mirror } = found;
-      const x0 = mirrored && mirror ? AVATAR_WIDTH + layer.offset[0] - layer.width : -layer.offset[0];
-      const y0 = ORIGIN_Y - layer.offset[1];
+      // o que veio virado se posiciona pelo outro lado do quadro
+      const flippedPlace = mirrored ? mirror : mirror !== layer.flip;
+      const x0 = flippedPlace ? AVATAR_WIDTH + layer.offset[0] - layer.width : -layer.offset[0];
+      const y0 = ORIGIN_Y - layer.offset[1] + dy;
+      const anchor = ANCHOR_OF[type];
+      if (anchor) result[anchor] = { x: x0 + layer.width / 2, y: y0 + layer.height / 2 };
       const tint = part.color ? [0, 2, 4].map((i) => parseInt(part.color!.slice(i, i + 2), 16)) : null;
       for (let y = 0; y < layer.height; y++) {
         for (let x = 0; x < layer.width; x++) {
@@ -272,5 +339,5 @@ export function composeFigure(
       }
     }
   }
-  return { width: AVATAR_WIDTH, height: AVATAR_HEIGHT, rgba: out };
+  return result;
 }

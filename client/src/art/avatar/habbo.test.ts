@@ -1,24 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HabboParts, RETRY_MS, habboActionOf, habboDirection, habboFrameCount, habboSprite } from './habbo';
-
-describe('habboActionOf', () => {
-  it('sentado vira sit, andando/correndo vira wlk, o resto fica parado', () => {
-    expect(habboActionOf('sit', false)).toBe('sit');
-    expect(habboActionOf('type', false)).toBe('sit');
-    expect(habboActionOf('wait', false)).toBe('sit');
-    expect(habboActionOf('stand', true)).toBe('sit');
-    expect(habboActionOf('walk', false)).toBe('wlk');
-    expect(habboActionOf('run', false)).toBe('wlk');
-    expect(habboActionOf('stand', false)).toBe('std');
-    expect(habboActionOf('drink', false)).toBe('std');
-  });
-});
+import { appearanceFromSeed } from '../character/appearance';
+import { lookFromAppearance } from './from-appearance';
+import { HabboParts, RETRY_MS, habboDirection, habboSprite } from './habbo';
 
 describe('quadros e direções', () => {
-  it('só o wlk tem quatro quadros', () => {
-    expect([habboFrameCount('std'), habboFrameCount('sit'), habboFrameCount('wlk')]).toEqual([1, 1, 4]);
-  });
-
   it('converte as oito direções de tela', () => {
     const dirs = { s: 3, se: 2, e: 1, ne: 0, n: 7, nw: 6, w: 5, sw: 4 } as const;
     for (const [view, dir] of Object.entries(dirs)) expect(habboDirection(view as keyof typeof dirs, 'std')).toBe(dir);
@@ -46,7 +31,8 @@ describe('sem as peças baixadas', () => {
       requests.push(url);
       return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
     });
-    const ask = () => habboSprite('hd-180-9', 's', 'std', 0, parts);
+    const look = lookFromAppearance(appearanceFromSeed(1));
+    const ask = () => habboSprite('hd-180-9', 's', { pose: 'stand', frame: 0, seated: false, held: 'none', look }, parts);
     expect(ask()).toBeNull();
     await vi.advanceTimersByTimeAsync(0);
     for (let i = 0; i < 100; i++) expect(ask()).toBeNull();
