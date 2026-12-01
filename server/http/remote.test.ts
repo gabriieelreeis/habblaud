@@ -55,10 +55,10 @@ describe('parseRemoteConfig', () => {
     const insecure = parseRemoteConfig({ ...base, HABBLAUD_REMOTE_INSECURE_HTTP: '1' }, false, () => false).config;
     expect(insecure?.tls).toBeUndefined();
   });
-  it('liga com padrões: porta 4748, só permissões (e a festa), certificado da pasta padrão', () => {
+  it('liga com padrões: porta 4748, só permissões (e a festa e o visual), certificado da pasta padrão', () => {
     const { config } = parseRemoteConfig({ ...base, HOME: '/h' }, false, TLS_FILES);
     expect(config).toMatchObject({ port: 4748, host: '0.0.0.0', user: 'ana' });
-    expect([...config!.allow]).toEqual(['permissions', 'party']);
+    expect([...config!.allow]).toEqual(['permissions', 'party', 'character']);
     expect(config?.tls?.certFile).toBe('/h/.habblaud/remote-tls/server/server.crt');
   });
   it('no Docker ignora porta e host (o container escuta sempre em 0.0.0.0:4748) e lê o certificado de /remote-tls', () => {
@@ -69,13 +69,13 @@ describe('parseRemoteConfig', () => {
     expect(parseRemoteConfig(env, false, TLS_FILES).config).toMatchObject({ port: 9999, host: '10.0.0.1' });
   });
   it('HABBLAUD_REMOTE_ALLOW: lista, ignora nomes desconhecidos, "none" = só ver', () => {
-    // A festa (só visual) vale com qualquer lista, menos "none" (só ver).
-    expect([...parseAllow('messages, Terminal, bogus')]).toEqual(['messages', 'terminal', 'party']);
+    // A festa e o visual dos personagens valem com qualquer lista, menos "none" (só ver).
+    expect([...parseAllow('messages, Terminal, bogus')]).toEqual(['messages', 'terminal', 'party', 'character']);
     expect([...parseAllow('none')]).toEqual([]);
     expect([...parseAllow(' None ')]).toEqual([]);
-    expect([...parseAllow('')]).toEqual(['permissions', 'party']);
-    expect([...parseAllow(undefined)]).toEqual(['permissions', 'party']);
-    expect([...parseAllow('party')]).toEqual(['party']);
+    expect([...parseAllow('')]).toEqual(['permissions', 'party', 'character']);
+    expect([...parseAllow(undefined)]).toEqual(['permissions', 'party', 'character']);
+    expect([...parseAllow('party')]).toEqual(['party', 'character']);
   });
 });
 
@@ -755,10 +755,11 @@ describe('GET /api/access (o que a página pode fazer)', () => {
       spawn: false,
       world: false,
       party: false,
+      character: false,
       presentations: false,
       messageImages: false,
     });
-    expect(JSON.parse((await request(h.localBase, '/api/access')).body)).toEqual({ remote: false, local: true, permissions: true, messages: true, terminal: false, spawn: true, world: true, party: true, presentations: false, messageImages: false });
+    expect(JSON.parse((await request(h.localBase, '/api/access')).body)).toEqual({ remote: false, local: true, permissions: true, messages: true, terminal: false, spawn: true, world: true, party: true, character: true, presentations: false, messageImages: false });
     expect(JSON.parse((await request(h.localBase, '/api/access', { headers: { Host: '192.168.1.5:4747' } })).body)).toMatchObject({
       local: false,
       permissions: false,
@@ -766,8 +767,37 @@ describe('GET /api/access (o que a página pode fazer)', () => {
       spawn: false,
       world: false,
       party: false,
+      character: false,
     });
     expect((await request(h.remoteBase, '/api/access')).status).toBe(401);
+  });
+});
+
+describe('editar o personagem pela porta do celular', () => {
+  const put = (base: string, cookie?: string) =>
+    request(base, '/api/agents/nao-existe/character', {
+      method: 'PUT',
+      headers: cookie ? { Cookie: cookie } : {},
+      body: { name: 'Ana', seed: 1, parts: { figure: 'hd-180-1.ch-3030-92' } },
+    });
+
+  it('com login e a edição liberada chega ao escritório; sem login ou sem a liberação, não', async () => {
+    const open = await start(['character']);
+    const cookie = await login(open.remoteBase);
+    // o agente não existe: 404 mostra que passou pelas travas e foi procurado
+    expect((await put(open.remoteBase, cookie)).status).toBe(404);
+    expect((await request(open.remoteBase, '/api/access', { headers: { Cookie: cookie } })).body).toContain('"character":true');
+    expect((await put(open.remoteBase)).status).toBe(401);
+
+    const viewOnly = await start([]);
+    expect((await put(viewOnly.remoteBase, await login(viewOnly.remoteBase))).status).toBe(403);
+  });
+
+  it('a liberação do personagem não abre o resto', async () => {
+    const h = await start(['character']);
+    const headers = { Cookie: await login(h.remoteBase) };
+    expect((await request(h.remoteBase, '/api/demo', { method: 'POST', body: { enabled: true }, headers })).status).toBe(403);
+    expect((await request(h.remoteBase, '/api/pty', { headers })).status).toBe(403);
   });
 });
 

@@ -744,3 +744,26 @@ describe('ClaudeWatcher — shell lançado no começo de um transcript maior que
     }
   });
 });
+
+describe('ClaudeWatcher: dois registros da mesma sessão', () => {
+  it('vale o mais novo: o que sobrou de antes de um desligamento não vira um segundo personagem', () => {
+    const c = setup();
+    try {
+      // o processo antigo "está vivo" porque o número dele foi reaproveitado por outro programa
+      c.openSession(3888, 'mesma', { startedAt: c.now() - 7_200_000 });
+      c.openSession(19136, 'provisoria', { startedAt: c.now() - 1_000 });
+      c.poll();
+      expect(c.agents()).toHaveLength(2);
+      c.openSession(19136, 'mesma', { startedAt: c.now() - 1_000 });
+      c.poll();
+      c.advance(5_000);
+      c.poll();
+      c.advance(120_000);
+      c.poll();
+      expect(c.agents().map((a) => a.id)).toEqual(['.claude:19136']);
+    } finally {
+      c.watcher.stop();
+      c.tmp.cleanup();
+    }
+  });
+});

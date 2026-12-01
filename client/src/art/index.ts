@@ -35,9 +35,12 @@ import { normalizeFurniture, renderFurniture } from './furniture/index';
 import { renderIcon } from './icons';
 import { renderIsoFurniture } from './iso/index';
 import { renderIsoWall, renderLowWall } from './iso/walls';
+import { furniImages, type FurniLayerImage } from './furni/habbo-furni';
+import { renderDeskTop } from './iso/index';
 import { renderIsoCar } from './iso/car';
 import { isoSeatPlacement } from './iso/seats';
 import { lookFromAppearance } from './avatar/from-appearance';
+import { habboSprite } from './avatar/habbo';
 import { renderAvatar } from './avatar/render';
 
 /** Diagonal da tela de cada direção do mundo (a projeção 2:1 gira o mundo 45°). */
@@ -126,6 +129,7 @@ export function appearanceFromSeed(seed: number, opts: { look?: 'f' | 'm'; sub?:
   if (!p) return a;
   const pieces: LookParts = {};
   for (const k of LOOK_KEYS) if (p[k] !== undefined) (pieces as Record<string, string>)[k] = p[k] as string;
+  if (p.figure !== undefined) pieces.figure = p.figure;
   return Object.keys(pieces).length ? { ...a, pieces } : a;
 }
 
@@ -205,12 +209,56 @@ const isoFurnCache = new Cache<FurnitureSprites>(4000);
 const isoCharCache = new Cache<Sprite>(20000);
 const isoWallCache = new Cache<Sprite>(1500);
 
+function layerSprite(image: FurniLayerImage): Sprite {
+  const { pixels } = image;
+  const canvas = document.createElement('canvas');
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
+  canvas.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(pixels.rgba), pixels.width, pixels.height), 0, 0);
+  return { canvas, ax: image.ax, ay: image.ay };
+}
+
+/** Junta dois sprites pelas âncoras; os retângulos (as telas) vêm do de cima. */
+function stack(under: Sprite, over: Sprite): Sprite {
+  const ax = Math.max(under.ax, over.ax);
+  const ay = Math.max(under.ay, over.ay);
+  const canvas = document.createElement('canvas');
+  canvas.width = ax + Math.max(under.canvas.width - under.ax, over.canvas.width - over.ax);
+  canvas.height = ay + Math.max(under.canvas.height - under.ay, over.canvas.height - over.ay);
+  const ctx = canvas.getContext('2d');
+  ctx?.drawImage(under.canvas, ax - under.ax, ay - under.ay);
+  ctx?.drawImage(over.canvas, ax - over.ax, ay - over.ay);
+  const rects = Object.fromEntries(Object.entries(over.rects ?? {}).map(([name, r]) => [name, { ...r!, x: r!.x + ax - over.ax, y: r!.y + ay - over.ay }]));
+  return { canvas, ax, ay, rects };
+}
+
+/** A luz da luminária fica no topo do desenho (a cúpula). */
+function lampGlow({ pixels }: FurniLayerImage): Rect {
+  const top = pixels.rgba.findIndex((value, i) => i % 4 === 3 && value > 200);
+  const row = Math.max(0, Math.floor(top / 4 / pixels.width));
+  const xs = [...Array(pixels.width).keys()].filter((x) => pixels.rgba[((row + 3) * pixels.width + x) * 4 + 3] > 200);
+  const x = xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : pixels.width / 2;
+  return { x: Math.round(x) - 4, y: row, w: 8, h: 8 };
+}
+
+/** O móvel desenhado com o mobi do Habbo, ou null (sem mobi para ele, ou os arquivos não foram baixados). */
+function habboFurniture(kind: FurnitureKind, variant: string | undefined, state: number, seed: number, facing: Dir): FurnitureSprites | null {
+  const images = furniImages(kind, variant, facing);
+  if (!images) return null;
+  let base = layerSprite(images.base);
+  if (kind === 'desk' || kind === 'desk_back') base = stack(base, toSprite(renderDeskTop(kind, variant, state, seed).base));
+  if (kind === 'floor_lamp') base.rects = { glow: lampGlow(images.base) };
+  return { base, front: images.front && layerSprite(images.front) };
+}
+
 /** Móvel de chão na visão isométrica: âncora no canto de trás (noroeste) do footprint. */
 export function isoFurnitureSprites(kind: FurnitureKind, variant?: string, state?: number, opts: { seed?: number; facing?: Dir } = {}): FurnitureSprites {
   const n = normalizeFurniture(kind, variant, state, opts.seed);
   const facing = opts.facing ?? 'down';
   const key = `${kind}|${n.variant ?? '-'}|${n.state}|${n.vseed}|${facing}`;
   return isoFurnCache.get(key, () => {
+    const habbo = habboFurniture(kind, n.variant, n.state, n.vseed, facing);
+    if (habbo) return habbo;
     const f = renderIsoFurniture(kind, n.variant, n.state, n.vseed, facing);
     return { base: toSprite(f.base, true), front: f.front ? toSprite(f.front, true) : undefined };
   });
@@ -233,6 +281,13 @@ export function isoCharacterSprite(req: CharacterFrameRequest): Sprite {
   const n = poseFrameCount(req.pose);
   const frame = ((Math.floor(req.frame) % n) + n) % n;
   const seated = isSeated(req.pose, req.seated);
+  const figure = req.appearance.pieces?.figure;
+  if (figure) {
+    const view = req.view ?? VIEW_OF_DIR[req.dir];
+    const look = lookFromAppearance(req.appearance);
+    const habbo = habboSprite(figure, view, { pose: req.pose, frame, seated, held: req.held ?? 'none', costume: costumeFor(req.appearance, req.costume), look });
+    if (habbo) return habbo;
+  }
   const ak = keyOf(req.appearance);
   const costume = costumeFor(req.appearance, req.costume);
   const key = `${ak}|${req.view ?? req.dir}|${req.pose}|${frame}|${req.held ?? 'none'}|${seated ? 1 : 0}|${costume ?? 'none'}`;

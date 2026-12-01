@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Activity } from '../../shared/types';
-import { nameKey } from '../../shared/appearance';
+import { nameKey, parseFigure } from '../../shared/appearance';
+import { subFigure } from '../../shared/habbo-sub-figure';
 import { hash32 } from '../../shared/hash';
 import { NAME_POOL } from '../../shared/names';
 import { setQuiet } from '../log';
@@ -320,6 +321,16 @@ describe('Office', () => {
     // 'claude' explícito fica ausente (ausente = 'claude').
     office.addMain({ id: 'acc:9', provider: 'claude', account: 'acc', sessionId: 's9', cwd: '/p/a', role: 'x', startedAt: now(), status: 'working' });
     expect(office.get('acc:9')).not.toHaveProperty('provider');
+  });
+
+  it('subagente nasce com figura do Habbo estável, sem dar figura ao principal', () => {
+    const { office, now } = makeOffice();
+    office.addMain({ id: 'acc:1', account: 'acc', sessionId: 's1', cwd: '/p/a', role: 'x', startedAt: now(), status: 'working' });
+    office.addSub({ id: 's1:sub1', parentId: 'acc:1', sessionId: 's1', role: 'worker', background: false, startedAt: now() });
+    const sub = office.get('s1:sub1')!;
+    expect(sub.parts?.figure).toBe(subFigure('s1:sub1'));
+    expect(parseFigure(sub.parts!.figure!)).toBe(sub.parts!.figure);
+    expect(office.get('acc:1')!.parts).toBeUndefined();
   });
 
   it('rev só muda quando algo mudou', () => {
@@ -858,5 +869,68 @@ describe('Office: aparência por sessão', () => {
     names.remember('s1', { name: 'Ana', look: 'f' }, { seed: 99, parts: { hairStyle: 'bob' } });
     names.assign('s1', new Set(['Ana']));
     expect(names.appearance('s1')).toEqual({ seed: 99, parts: { hairStyle: 'bob' } });
+  });
+});
+
+describe('reinício do computador: id de sessão provisório e registro antigo', () => {
+  const look = { hairStyle: 'bob' as const, figure: 'hd-180-1.ch-3030-92' };
+  type Env = ReturnType<typeof makeOffice>;
+  const arrive = (env: Env, id: string, sessionId: string, cwd = '/p/corp') =>
+    env.office.addMain({ id, account: 'acc', sessionId, cwd, role: 'x', startedAt: env.now(), status: 'idle' });
+
+  /** Três sessões na mesma sala, cada uma com o visual salvo; a última a salvar é a dona do personagem da sala. */
+  function savedOffice(): NameStore {
+    const names = new NameStore(null);
+    const env = makeOffice(names);
+    for (const [i, name] of ['Gertrudes', 'Junão', 'Cabeça'].entries()) {
+      arrive(env, `acc:${i}`, `s${i}`);
+      expect(env.office.setCharacter(`acc:${i}`, { name, seed: 100 + i, parts: { ...look } }).result).toBe('ok');
+    }
+    return names;
+  }
+
+  const saved = (name: string, seed: number) => ({ name, seed, parts: look });
+
+  it('em qualquer ordem de chegada, cada sessão volta com o nome e o visual salvos, e nada é gravado por cima', () => {
+    for (const order of [[0, 1, 2], [2, 1, 0], [1, 2, 0]]) {
+      const names = savedOffice();
+      const env = makeOffice(names);
+      for (const i of order) arrive(env, `acc:${10 + i}`, `provisorio-${i}`);
+      for (const i of order) env.office.switchSession(`acc:${10 + i}`, `s${i}`);
+      for (const [i, name] of ['Gertrudes', 'Junão', 'Cabeça'].entries()) {
+        expect(env.office.get(`acc:${10 + i}`), `${order} ${name}`).toMatchObject(saved(name, 100 + i));
+        expect(names.appearance(`s${i}`)).toEqual({ seed: 100 + i, parts: look });
+        expect(names.get(`s${i}`)?.name).toBe(name);
+      }
+      expect(names.character('/p/corp')).toMatchObject({ name: 'Cabeça', owner: 's2', parts: look });
+    }
+  });
+
+  it('um de cada vez também: o provisório não fica com o personagem da sala', () => {
+    const names = savedOffice();
+    const env = makeOffice(names);
+    for (const i of [0, 2, 1]) {
+      arrive(env, `acc:${10 + i}`, `provisorio-${i}`);
+      env.office.switchSession(`acc:${10 + i}`, `s${i}`);
+    }
+    for (const [i, name] of ['Gertrudes', 'Junão', 'Cabeça'].entries()) expect(env.office.get(`acc:${10 + i}`)).toMatchObject(saved(name, 100 + i));
+    expect(names.character('/p/corp')?.owner).toBe('s2');
+  });
+
+  it('nome ocupado por um instante não apaga o guardado, e volta quando fica livre', () => {
+    const names = new NameStore(null);
+    names.remember('s1', { name: 'Ana', look: 'f' }, { seed: 5, parts: { ...look } });
+    expect(names.assign('s1', new Set(['Ana'])).name).not.toBe('Ana');
+    expect(names.get('s1')?.name).toBe('Ana');
+    expect(names.appearance('s1')).toEqual({ seed: 5, parts: look });
+  });
+
+  it('/clear continua levando o personagem para a sessão nova', () => {
+    const names = savedOffice();
+    const env = makeOffice(names);
+    arrive(env, 'acc:11', 's1');
+    env.office.switchSession('acc:11', 'depois-do-clear');
+    expect(env.office.get('acc:11')).toMatchObject(saved('Junão', 101));
+    expect(names.appearance('depois-do-clear')).toEqual({ seed: 101, parts: look });
   });
 });

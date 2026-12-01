@@ -406,6 +406,17 @@ OpenCode et le protocole de Habblaud World restent les mêmes.
   chapeau, lunettes, haut, bas, chaussures et accessoire, avec des miniatures, des couleurs, un aperçu qui tourne dans
   les huit directions et un seul bouton **Au hasard**. Enregistrer fixe le personnage dans la salle du projet. Les
   personnages de World gardent leur propre éditeur.
+  - **Pièces Habbo :** l'éditeur compose le personnage avec les pièces et les couleurs de Habbo (masculin ou féminin,
+    pièces HC comprises), et le bureau affiche cet avatar debout, assis et en marche dans les huit directions. Lancez
+    d'abord `npm run habbo:assets` (télécharge les pièces d'origine, ~71 Mo, dans `~/.habblaud`), puis
+    `npm run docker:up` : les avatars sont assemblés sur votre ordinateur, sans rien demander à Habbo. Sans les pièces,
+    le personnage intégré reste. Les pièces et le catalogue appartiennent à Habbo : usage personnel.
+  - **Sous-agents Habbo :** chaque sous-agent lancé par Claude Code, Codex ou OpenCode naît avec l'une des 24 figures
+    Habbo, tirée au sort d'après son id (toujours la même après redémarrage). L'agent principal garde l'apparence choisie
+    dans l'éditeur.
+  - **Mobis Habbo :** lancez `npm run habbo:furni` (~0,4 Mo) avant `npm run docker:up` et la plupart des meubles
+    deviennent des mobis Habbo ; les écrans des bureaux et les objets animés continuent de fonctionner. Sans les
+    fichiers, les meubles intégrés restent.
 - **Modèle, effort et envoi immédiat :** le panneau affiche et change le modèle et l'effort de chaque session ; la zone
   de message propose **Envoyer maintenant** sur Claude Code, avec retour à la file si cette version ne prend pas en
   charge le champ.
@@ -877,7 +888,7 @@ Tout fonctionne sans rien configurer. Si vous avez besoin d'ajuster quelque chos
 | `HABBLAUD_TERMINAL` | activé (en accès local uniquement) | `0` désactive le terminal, la réponse et l'envoi de messages depuis le bureau, et l'éditeur de personnage. Avec le port exposé, ils sont déjà désactivés, sans possibilité de les activer. |
 | `HABBLAUD_PTY` | désactivé | `1` active le terminal interactif (ouvrir, reprendre et fermer des sessions Claude Code depuis le bureau ; uniquement en accès local et hors Docker) et **Nouvel agent** (aussi dans Docker, via `npm run codex:bridge`). Lisez l'avertissement dans [Confidentialité et sécurité](#confidentialité-et-sécurité). |
 | `HABBLAUD_CLAUDE_BIN` | `claude` du PATH | L'exécutable de Claude Code que lancent le terminal interactif et Nouvel agent. |
-| `HABBLAUD_REMOTE_ALLOW` | `permissions` | Ce que peut faire le [téléphone avec connexion](#téléphone-avec-connexion-et-https-valider-les-demandes) : `permissions`, `messages`, `terminal`, `spawn` (séparés par des virgules) ou `none`. La fête au bureau marche toujours, sauf avec `none`. Les autres `HABBLAUD_REMOTE_*` sont écrites par `npm run remote:setup`. |
+| `HABBLAUD_REMOTE_ALLOW` | `permissions` | Ce que peut faire le [téléphone avec connexion](#téléphone-avec-connexion-et-https-valider-les-demandes) : `permissions`, `messages`, `terminal`, `spawn` (séparés par des virgules) ou `none`. La fête au bureau et la modification du look et du nom des personnages marchent toujours, sauf avec `none`. Les autres `HABBLAUD_REMOTE_*` sont écrites par `npm run remote:setup`. |
 | `HABBLAUD_REMOTE_TRUST_PROXY` | — | IP (séparées par des virgules) du proxy inverse devant le port distant, pour que le frein de connexion utilise `X-Forwarded-For` et que le cookie porte `Secure` avec `X-Forwarded-Proto: https`. Sans elle, les deux en-têtes sont ignorés. |
 | `HABBLAUD_MENSAGENS` | activé (avec le terminal) | `0` désactive seulement les messages depuis le bureau (la zone dans le terminal et dans les détails de l'agent). |
 | `HABBLAUD_PRESENTATIONS` | activé | `0` éteint la [TV des salles](#tv-des-salles-présentations) (présentations). |

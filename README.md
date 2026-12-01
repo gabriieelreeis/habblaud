@@ -388,6 +388,15 @@ and the Habblaud World protocol stay the same.
 - **Visual editor:** the pencil next to the agent's name in the drawer opens tabs for body, hair, hat, glasses, top,
   bottom, shoes and accessory, with thumbnails, colors, a preview that turns through the eight directions and a single
   **Random** button. Saving pins the character to the project's room. World characters keep their own editor.
+  - **Habbo pieces:** the editor builds the character from Habbo pieces and colours (male or female, HC ones
+    included), and the office shows that avatar standing, sitting and walking in all eight directions. First run
+    `npm run habbo:assets` (downloads the original pieces, ~71 MB, into `~/.habblaud`), then `npm run docker:up`:
+    avatars are assembled on your computer, with no requests to Habbo. Without the pieces the built-in figure stays.
+    Pieces and catalogue belong to Habbo: personal use.
+  - **Habbo subagents:** every subagent spawned by Claude Code, Codex or OpenCode starts with one of 24 Habbo figures,
+    drawn from its id (the same one on every restart). The main agent keeps the look chosen in the editor.
+  - **Habbo furni:** run `npm run habbo:furni` (~0.4 MB) before `npm run docker:up` and most office furniture uses Habbo
+    furni; desk screens and animated items keep working. Without the files the built-in furniture stays.
 - **Model, effort and immediate messages:** the drawer shows and switches each session's model and effort; the message
   box offers **Send now** on Claude Code, falling back to the queue when that Claude version doesn't support it.
 
@@ -841,7 +850,7 @@ Everything works without configuring anything. If you need to adjust something, 
 | `HABBLAUD_TERMINAL` | on (local access only) | `0` turns off the terminal, answering and sending messages from the office, and the character editor. With the port exposed they're already off, with no way to turn them on. |
 | `HABBLAUD_PTY` | off | `1` turns on the interactive terminal (open, take over and end Claude Code sessions from the office; local access only and outside Docker) and **New agent** (also in Docker, through `npm run codex:bridge`). Read the warning in [Privacy and security](#privacy-and-security). |
 | `HABBLAUD_CLAUDE_BIN` | `claude` from PATH | The Claude Code executable that the interactive terminal and New agent run. |
-| `HABBLAUD_REMOTE_ALLOW` | `permissions` | What the [phone with login](#phone-with-login-and-https-approving-requests) can do: `permissions`, `messages`, `terminal`, `spawn` (comma-separated) or `none`. The office party always works, except with `none`. The other `HABBLAUD_REMOTE_*` are written by `npm run remote:setup`. |
+| `HABBLAUD_REMOTE_ALLOW` | `permissions` | What the [phone with login](#phone-with-login-and-https-approving-requests) can do: `permissions`, `messages`, `terminal`, `spawn` (comma-separated) or `none`. The office party and editing the characters' look and name always work, except with `none`. The other `HABBLAUD_REMOTE_*` are written by `npm run remote:setup`. |
 | `HABBLAUD_REMOTE_TRUST_PROXY` | — | IPs (comma-separated) of the reverse proxy in front of the remote port, so the login throttle uses `X-Forwarded-For` and the cookie carries `Secure` with `X-Forwarded-Proto: https`. Without it both headers are ignored. |
 | `HABBLAUD_MENSAGENS` | on (with the terminal) | `0` turns off only messages from the office (the box in the terminal and in the agent's details). |
 | `HABBLAUD_PRESENTATIONS` | on | `0` turns off the [TV in the rooms](#tv-in-the-rooms-presentations) (presentations). |

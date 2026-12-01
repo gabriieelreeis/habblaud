@@ -40,6 +40,35 @@ do meio (0.**3**.0).
 
 ### Adicionado
 
+- **Subagentes com avatar do Habbo:** todo subagente chamado de agora em diante nasce com uma figura do Habbo sorteada
+  pelo id dele — a mesma em cada reinício — no escritório, nas fotos e no celular. O principal continua com o visual que
+  você escolheu; só os subagentes ganham figura automática. As 24 figuras possíveis estão em
+  `shared/habbo-sub-figure.ts` e valem para Claude Code, Codex e OpenCode, além do modo demonstração.
+- **Sofás Club e totem no escritório:** o lounge ganhou dois sofás verdes do Habbo Club antigo (4 lugares), e as
+  poltronas, as cadeiras da copa, o banco de espera, a mesa de centro e as luminárias também são do Club. Há um totem
+  completo no lounge, o Mordomo na recepção e a Chocomaster na copa. Quem divide um sofá não encobre mais o colega do
+  lado errado, e a raquete de pingue-pongue fica na mão, não no rosto. Rode `npm run habbo:furni` de novo antes do
+  `npm run docker:up`.
+- **Escritório com mobis do Habbo:** cadeiras, poltronas, sofás, bancos, mesas, estantes, plantas, luminária e os
+  móveis da copa, da recepção e do banheiro usam mobis do Habbo, nos mesmos lugares. A tela de cada mesa continua
+  mostrando o trabalho do agente, e o que tem animação ou função própria (TV, quadro, relógio, cafeteira, fliperama,
+  pingue-pongue, cabines, elevador e itens de parede) segue como antes. Rode `npm run habbo:furni` (cerca de 0,4 MB,
+  guardados fora do projeto) e depois `npm run docker:up`; sem os arquivos, valem os móveis desenhados. A arte é do
+  Habbo: uso pessoal.
+- **Personagens com as peças do Habbo:** o editor de personagem monta o visual como no Habbo: **Masculino** ou
+  **Feminino**, abas de rosto e pele, cabelo, chapéu, enfeites, óculos, jaqueta, camisa, estampa, cinto, calça, sapato e
+  os demais acessórios, com a miniatura de cada peça (inclusive as HC) e uma ou duas cores. O personagem no escritório
+  passa a ser esse avatar, nas 8 direções, em pé, andando e sentado. **Aleatório** sorteia um visual, **Colar um look
+  do Habbo** aceita um código pronto e **Remover look do Habbo** volta ao desenho próprio. As abas das peças desenhadas
+  saíram do editor.
+  - Os avatares são montados no próprio computador, com as peças originais baixadas uma vez por
+    `npm run habbo:assets` (cerca de 71 MB, fora do repositório): carregam em um ou dois segundos ao abrir o
+    escritório, funcionam sem internet e nada é pedido ao Habbo. Sem as peças baixadas, vale o desenho próprio. No
+    Docker, rode o `docker:up` depois de baixar.
+  - O avatar do Habbo faz todos os movimentos do escritório (digitar, dormir, beber, ler, acenar, conversar, rir,
+    comemorar na festa, pingue-pongue, videogame, jokenpô, se arrumar, ficar chateado), com os mesmos objetos na mão e
+    as fantasias de época. As fotos pequenas (lista, gaveta e atividade) também passam a ser o avatar escolhido. A
+    figura não vale para o Habblaud World.
 - **Modelo e esforço na gaveta do agente:** a seção **Modelo e esforço** mostra o modelo da última resposta (e o
   escolhido para as próximas) e o esforço atual de cada sessão, com a origem quando não é certeza: confirmado pelo
   `/effort` desta abertura, aberta com `--effort` ou padrão do `settings.json` (provável). Dá para trocar os dois por
@@ -176,6 +205,17 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Editar o visual pelo celular:** o acesso remoto não permitia editar personagens (o lápis ficava escondido e o
+  servidor recusava a gravação). Agora a edição vale em qualquer sessão remota com login, menos com `none` em
+  `HABBLAUD_REMOTE_ALLOW`. No celular, **Editar visual** abre uma tela cheia própria, com a prévia sempre à vista,
+  abas e cores em faixas que rolam, miniaturas maiores e **Salvar** e **Cancelar** presos ao rodapé.
+- **Visuais perdidos depois de reiniciar o computador:** o Claude Code retomado começa com um id de sessão
+  provisório; o escritório sorteava um personagem para ele e, na troca para o id de verdade, gravava o sorteio por
+  cima do nome e do visual salvos. Agora a sessão volta como foi salva, um nome ocupado por um instante não apaga o
+  guardado e dois registros da mesma sessão (um que sobrou de antes do desligamento) não viram dois personagens.
+- **Mensagens pelo celular depois de acordar:** se a primeira leitura das permissões falhava (a página aberta enquanto
+  o Tailscale ou a rede ainda subia), a caixa de mensagem ficava presa em "abra o Habblaud por http://localhost" até
+  recarregar na mão. Agora as permissões são relidas a cada conexão, a primeira inclusive, e quando o app volta à tela.
 - **Escritório isométrico sem engasgos:** quem troca de pose (festa, pipoca, rodas) não trava mais a tela por um
   instante. Os desenhos de cada pessoa ficam prontos aos poucos, nas folgas, antes de aparecer, e o escritório não lê
   mais pixels de volta da placa de vídeo durante o uso; os desenhos de quem vai embora são descartados.

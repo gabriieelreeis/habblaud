@@ -224,6 +224,115 @@ configurações), que só conhece as 13 peças de sempre.
 - O avatar pequeno (lista, gaveta, balões) é o busto do boneco novo, de frente, recortado a partir do alto do cabelo
   ou do chapéu.
 
+### Look do Habbo (peças oficiais)
+
+O editor da gaveta (`ui/look-fields.ts`) monta o personagem com as peças do Habbo, como o habbomaker: **Masculino** ou
+**Feminino**, uma aba por categoria (`hd`, `hr`, `ha`, `he`, `ea`, `fa`, `cc`, `ch`, `ca`, `cp`, `wa`, `lg`, `sh`), uma
+miniatura por peça (as de clube com um selo "HC") e uma ou duas fileiras de cores. Cada escolha monta a figura
+(`hd-180-1.ch-3030-92`); colar uma pronta é um extra. Sem figura, vale o desenho próprio descrito acima, que também é a
+reserva sem conexão. O editor não mostra mais as abas das peças desenhadas (o modelo delas continua em
+`ui/look-model.ts`, usado ao salvar).
+
+- **Catálogo:** `client/src/art/avatar/habbo-figuredata.json` (~51 KB, só uso local) é a cópia compacta do figuredata
+  oficial: peças e cores selecionáveis das 13 categorias, gênero, clube, quantas cores cada peça aceita e o que é
+  obrigatório. Para atualizar: abra `https://www.habbo.com.br/gamedata/figuredata/1` no navegador (por `curl` o Habbo
+  bloqueia, e não há CORS), salve o XML fora do repositório e rode `npx tsx scripts/habbo-figuredata.ts <xml>`. O
+  editor só baixa o catálogo quando é aberto.
+- **Regras** (`ui/habbo-model.ts`, puro, com testes): o que cada gênero veste, cores ao trocar de peça, peças
+  obrigatórias (cabeça, camisa e calça não têm "Nenhum"), sorteio e a figura das miniaturas.
+- **Gênero:** o serviço de imagens ignora o parâmetro `gender`; quem manda é a cabeça. Com cabeça de um gênero, ele
+  não desenha a roupa só do outro (o `ch-665`, feminino, some numa cabeça masculina). Por isso, ao trocar entre
+  masculino e feminino, saem as peças que não combinam e entram as padrão.
+- `shared/appearance.ts`: `parseFigure` valida a figura (`aa-0[-0[-0]]`, até duas cores por peça, separadas por pontos,
+  até `FIGURE_MAX` caracteres), e `figure` entra em `LookParts`/`AgentParts` (o servidor aceita em `parseAgentParts`,
+  também no `names.json`). `partsKey` e `appearanceKey` incluem a figura.
+- **Peças no computador:** `npm run habbo:assets` baixa para `~/.habblaud/habbo-assets` (fora do repositório) o
+  figuredata, o figuremap e as 3.077 bibliotecas `.swf` do endereço que o próprio Habbo publica nas variáveis do jogo
+  (~71 MB em disco). Pode ser interrompido e repetido. Para pegar peças novas, rode de novo e atualize também o
+  catálogo do editor. O servidor entrega a pasta em `/habbo-assets/` (`server/http/habbo-assets.ts`: só `.swf` e
+  `.xml` por nome simples; muda com `HABBLAUD_HABBO_ASSETS_DIR`). No Docker, o `docker:up` monta a pasta somente
+  leitura quando ela existe. Os `.swf` são lidos como dados, nunca executados. Nada é pedido ao Habbo para desenhar.
+- **Montagem** (`art/avatar/habbo-compose.ts`, puro, com testes de dados inventados): lê símbolos, XML e bitmaps do
+  `.swf`, os deslocamentos e apelidos do manifesto e as peças do figuredata; empilha na ordem de `drawOrder`, tinge
+  pela cor e espelha as direções 4, 5 e 6 a partir de 2, 1 e 0 trocando esquerda e direita. Monta na escala grande
+  (`h_`, 64 x 110), a única que corpo, cabeça, cabelo, calça e sapato têm. A ordem das camadas não é publicada: foi
+  escrita à mão e conferida contra o serviço de imagens oficial (`size=m`, 4 figuras): em pé e andando 93 a 96% dos
+  pixels iguais, sentado 85 a 90% (linhas de 1 px e algumas mangas sobrepostas).
+- **No escritório** (`art/avatar/habbo.ts`): a primeira vez que uma figura aparece, parado, andando e sentado nas 8
+  direções (64 quadros) são montados de uma vez, soltando a vez entre uma direção e outra (11 figuras, 704 quadros:
+  0,9 s, com três engasgos de até 0,27 s nesse intervalo); as outras poses são montadas quando aparecem. Até lá, ou
+  sem as peças baixadas, fica o desenho próprio; o que falha só é tentado de novo depois de 60 s. Cache de 6000
+  quadros. Sentado, só as diagonais. Direções de tela: `s` = 3, `se` = 2, `e` = 1, `ne` = 0, `n` = 7, `nw` = 6,
+  `w` = 5, `sw` = 4.
+- **As 20 poses** (`art/avatar/habbo-poses.ts`, puro): `habboRecipe` monta cada quadro com o corpo parado, sentado ou
+  andando e, por cima, os movimentos das peças: braço levantado (`wav`), carregando (`crr`), bebendo (`drk`), beijo
+  (`blw`), boca falando (`spk`), expressões e olhos fechados, mais pequenos deslocamentos (pulo, digitação,
+  cochilo). O braço direito levantado, que o Habbo não tem, é o espelho do esquerdo. Para mudar uma animação, é aí.
+  Acenar, beber, carregar e as expressões foram conferidos contra o serviço oficial (90 a 97% dos pixels em 5
+  direções); a combinação de cada pose é nossa.
+- **Objetos e fantasias** (`habbo-overlay.ts`): raquete, controle, pipoca, notebook, livro, celular, papéis, caixa,
+  copos, batom, pente, jokenpô e o gorro de Natal e as outras fantasias são os desenhos próprios (`renderHeld` e
+  `renderCostume` em `render.ts`), em dobro, presos ao centro da mão ou da cabeça que a montagem devolve.
+- **Fotos pequenas** (`ui/avatar.ts` + `habboBust`): lista, gaveta, atividade e balões da interface mostram cabeça e
+  ombros do avatar montado; até ficar pronta (ou sem as peças), vale o busto próprio.
+- **Tamanho:** o sprite sai com `Sprite.scale = 0,5` (um pixel dele vale meio pixel de mundo; com zoom 2 ou mais os
+  detalhes aparecem inteiros). Âncoras no quadro: pés em (32, 104), quadril sentado em (32, 100). Em pé o avatar tem
+  43 a 44 px; o boneco próprio, 50 (medidos com contorno e sombra).
+- **Editor:** a prévia usa os mesmos quadros; as miniaturas são montadas no navegador quando chegam perto da área
+  visível da grade (~0,1 s por aba).
+- **Subagentes** (`shared/habbo-sub-figure.ts`): cada subagente novo recebe `parts.figure` em `Office.addSub`
+  (`server/model/office.ts`) e no simulador da demo (`shared/demo/simulator.ts`), com 24 figuras sorteadas pelo
+  `hash32(id)` — o mesmo id dá sempre a mesma figura, sem gravar nada em disco. As figuras foram sorteadas com as regras
+  do editor e conferidas no catálogo e nas bibliotecas `.swf` locais. Não dependem do pai, cobrem os três provedores
+  (Claude Code, Codex e OpenCode) e valem no escritório e nas fotos; o agente principal segue com o visual que o usuário
+  escolheu. Subagente continua sem editar personagem (`Office.editable()` só aceita principal). Para trocar as figuras,
+  edite a lista em `shared/habbo-sub-figure.ts` e rode os testes (`habbo-sub-figure.test.ts` valida o formato).
+
+Limitações: não há desenho oficial de dança nem de pingue-pongue nas peças de roupa, então a comemoração da festa e o
+jogo são combinações dos movimentos acima; sentado, o Habbo só olha para as diagonais; o Habblaud World segue com o
+desenho próprio, e nada novo sobe no pacote do World. A arte, as peças e o catálogo pertencem ao Habbo: uso local, sem
+envio ao projeto oficial.
+
+Para remover: reverta o merge desta função e apague `~/.habblaud/habbo-assets`.
+
+### Editor no celular
+
+Com até 600 px de largura, o painel do agente mostra o botão **Editar visual** (o lápis some) e o editor sai do painel
+para a raiz da interface (`CharacterEditor.enterScreen`; dentro do painel, que desliza, nada fica fixo na tela): cabeçalho
+com **Voltar**, prévia sempre à vista, o resto rolando e **Salvar**/**Cancelar** no rodapé, com a área segura do iPhone.
+É o mesmo `LookFields` do computador; o que muda é o CSS de `.ui-char--screen` (alvos de 44 px, abas e cores em faixas
+que rolam, campos com 16 px para o Safari não dar zoom). Pelo acesso remoto, a edição depende de `character`, que vale
+em toda sessão com login, menos com `HABBLAUD_REMOTE_ALLOW=none` (`server/http/remote.ts`; `GET /api/access` informa a
+página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais novo.
+
+### Mobis do Habbo
+
+`npm run habbo:furni` baixa para `~/.habblaud/habbo-furni` (fora do repositório) só os mobis de
+`client/src/art/furni/habbo-furni-map.ts` (cerca de 0,4 MB); o servidor entrega a pasta em `/habbo-furni/` e o
+`npm run docker:up` a monta somente para leitura (`HABBLAUD_HABBO_FURNI_DIR`).
+
+- **Mesmo chão:** cada mobi ocupa o footprint do móvel que substitui; caminhos, lugares e interações não mudam.
+- **Desenho:** `habbo-furni-compose.ts` monta as camadas do .swf (sombra, cor, luz) e reduz à metade, porque o cenário
+  parado é desenhado em 1x; o resultado é um sprite comum, sem mudança no renderer. Nos assentos, as camadas com
+  `z > 0` são a frente, desenhada por cima de quem senta.
+- **Lado:** as cadeiras de escritório olham para o lado do tipo; os outros assentos, para o da variante. O mapa fixa a
+  direção (`direction`) quando o mobi só serve numa delas.
+- **Mobi de 2 tiles:** o Habbo soma 1000 à profundidade das peças de cada tile seguinte; a frente é medida dentro do
+  tile (`inFront`). Quem divide o assento é desenhado pela posição nele (`seatBias`, em `world/iso.ts`).
+- **Club e enfeites:** `club_decor` é um enfeite de 1x1 (totem, Mordomo, Chocomaster; sem os mobis, uma planta). O
+  totem são três mobis empilhados (`stack` no mapa). O lado leste da recepção fica atrás da parede da copa: enfeite
+  ali não aparece.
+- **Raquete:** vai no punho (`rightGrip`, a ponta do braço), não no meio dele.
+- **Funções:** na mesa, o monitor, o teclado e a tela viva continuam os nossos sobre o tampo do mobi; a luminária
+  ganha o ponto de luz no topo. Seguem com o desenho próprio: cafeteira, TV, quadro, relógio, fliperama,
+  pingue-pongue, cabine, elevador e os itens de parede (têm estado, animação ou tela), além de pufe, micro-ondas e
+  divisória (sem mobi do mesmo tamanho).
+- **Abertura:** `main.ts` carrega os mobis antes de criar o escritório (no máximo 4 s). O que faltar fica com o
+  desenho próprio, sem erro.
+
+Para trocar um mobi, mude o mapa e rode `npm run habbo:furni`; confira os assentos nas quatro direções. Para voltar ao
+desenho próprio, apague `~/.habblaud/habbo-furni` e rode `npm run docker:up`.
+
 ### Sprites prontos antes de aparecer
 
 Gerar um sprite de personagem leva ~1,7 ms no navegador. O que fazia quadros lentos de 6 a 37 ms era ler o canvas

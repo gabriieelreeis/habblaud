@@ -15,11 +15,20 @@ import { editedParts } from './look-model';
 import { access } from '../net/access';
 import { tr } from '../../../shared/i18n';
 
+/** Largura de celular: o editor sai do painel e vira uma tela própria. */
+export const PHONE_EDITOR_QUERY = '(max-width: 600px)';
+
 export class CharacterEditor {
   /** Lápis "Editar personagem", ao lado do nome no topo da gaveta. */
   readonly button: HTMLButtonElement;
+  /** Botão grande "Editar visual", que o CSS só mostra no celular. */
+  readonly openButton: HTMLButtonElement;
   /** Painel do editor (escondido enquanto não está editando). */
   readonly el: HTMLElement;
+  private readonly top: HTMLElement;
+  private readonly back: HTMLButtonElement;
+  /** Onde o painel estava antes de virar tela própria. */
+  private home: { parent: Node; next: Node | null } | null = null;
   private agentId = '';
   private editId = 0;
   private editing = false;
@@ -39,26 +48,67 @@ export class CharacterEditor {
     this.button = iconButton(ICONS.pencil, tr('Editar personagem'), () => (this.editing ? this.cancel() : this.start()), 'ui-icon-btn--sm ui-char-edit');
     setAttr(this.button, 'aria-expanded', 'false');
     this.button.hidden = true;
+    this.openButton = h('button', { class: 'ui-btn ui-btn--primary ui-char-open', type: 'button', text: tr('Editar visual'), hidden: true, on: { click: () => this.start() } });
+    this.back = h('button', { class: 'ui-btn ui-char__back', type: 'button', text: `‹ ${tr('Voltar')}`, on: { click: () => this.cancel() } });
 
     this.nameInput = h('input', { class: 'ui-char__name', type: 'text', attrs: { maxlength: NAME_MAX, autocomplete: 'off', spellcheck: 'false' } });
     this.error = h('p', { class: 'ui-char__error', role: 'alert', hidden: true });
     this.saveBtn = h('button', { class: 'ui-btn ui-btn--primary', type: 'button', text: tr('Salvar'), on: { click: () => void this.save() } });
     const cancel = h('button', { class: 'ui-btn', type: 'button', text: tr('Cancelar'), on: { click: () => this.cancel() } });
     this.resetBtn = h('button', { class: 'ui-link-btn ui-char__reset', type: 'button', text: tr('Voltar ao sorteio'), on: { click: () => void this.reset() } });
+    this.top = h(
+      'div',
+      { class: 'ui-char__top' },
+      this.fields.preview,
+      h('label', { class: 'ui-char__label' }, h('span', { text: tr('Nome') }), this.nameInput),
+    );
     this.el = h(
       'section',
       { class: 'ui-char ui-char--look', hidden: true, attrs: { 'aria-label': tr('Editar personagem') }, on: { keydown: (ev) => this.onKey(ev) } },
+      h('header', { class: 'ui-char__header' }, this.back, h('h2', { text: tr('Editar visual') })),
       h(
         'div',
-        { class: 'ui-char__top' },
-        this.fields.preview,
-        h('label', { class: 'ui-char__label' }, h('span', { text: tr('Nome') }), this.nameInput),
+        { class: 'ui-char__body' },
+        this.top,
+        h('p', { class: 'ui-muted ui-small', text: tr('Vale para o projeto: a próxima sessão nesta sala chega com este personagem.') }),
+        this.fields.groups,
+        this.error,
       ),
-      h('p', { class: 'ui-muted ui-small', text: tr('Vale para o projeto: a próxima sessão nesta sala chega com este personagem.') }),
-      this.fields.groups,
-      this.error,
       h('div', { class: 'ui-char__actions' }, this.saveBtn, cancel, this.resetBtn),
     );
+  }
+
+  /**
+   * No celular o painel vai para a raiz da interface e ocupa a tela inteira (dentro do painel do agente, que desliza,
+   * nada consegue ficar fixo na tela). A prévia sobe para fora do que rola, para ficar sempre à vista.
+   */
+  private enterScreen(): boolean {
+    if (typeof matchMedia !== 'function' || !matchMedia(PHONE_EDITOR_QUERY).matches) return false;
+    const root = typeof document.getElementById === 'function' ? document.getElementById('ui') : null;
+    const parent = this.el.parentNode;
+    if (!root || !parent) return false;
+    this.home = { parent, next: this.el.nextSibling };
+    root.append(this.el);
+    this.el.insertBefore(this.fields.preview, this.el.children[1] ?? null);
+    this.el.classList.add('ui-char--screen');
+    setAttr(this.el, 'role', 'dialog');
+    setAttr(this.el, 'aria-modal', 'true');
+    return true;
+  }
+
+  private leaveScreen(): void {
+    if (!this.home) return;
+    this.el.classList.remove('ui-char--screen');
+    this.el.removeAttribute('role');
+    this.el.removeAttribute('aria-modal');
+    this.top.insertBefore(this.fields.preview, this.top.firstChild);
+    this.home.parent.insertBefore(this.el, this.home.next);
+    this.home = null;
+  }
+
+  /** O botão que abriu o editor e está à vista (o lápis some no celular). */
+  private get opener(): HTMLButtonElement {
+    return this.button.offsetParent === null && this.openButton?.offsetParent ? this.openButton : this.button;
   }
 
   /** Outro agente na gaveta: descarta a edição em andamento. */
@@ -74,10 +124,12 @@ export class CharacterEditor {
       live,
       terminal: !!store.snapshot?.meta.terminal,
       local: access().local,
+      character: access().character,
       replaying: store.replaying,
       mock: store.mock,
     });
     setHidden(this.button, !allowed);
+    setHidden(this.openButton, !allowed);
     if (this.editing && !allowed) {
       this.close();
       if (!live || a.status === 'offline') this.ctx.announce(tr('O agente saiu do escritório.'));
@@ -100,9 +152,14 @@ export class CharacterEditor {
     this.editing = true;
     setHidden(this.el, false);
     setAttr(this.button, 'aria-expanded', 'true');
+    const screen = this.enterScreen();
     this.fields.set(appearanceFromSeed(a.seed, { look: a.look, parts: a.parts }));
-    this.nameInput.focus();
-    this.nameInput.select();
+    // no celular, focar o nome abriria o teclado por cima da tela
+    if (screen) this.back.focus();
+    else {
+      this.nameInput.focus();
+      this.nameInput.select();
+    }
   }
 
   /** Fecha o editor e descarta o rascunho (também quando a gaveta fecha ou sai do agente). */
@@ -113,11 +170,12 @@ export class CharacterEditor {
     this.saveBtn.disabled = false;
     setHidden(this.el, true);
     setAttr(this.button, 'aria-expanded', 'false');
+    this.leaveScreen();
   }
 
   private cancel(): void {
     this.close();
-    this.button.focus();
+    this.opener.focus();
   }
 
   private async save(): Promise<void> {
@@ -135,7 +193,7 @@ export class CharacterEditor {
     this.saveBtn.disabled = false;
     if (err) return this.showError(err);
     this.close();
-    this.button.focus();
+    this.opener.focus();
     this.ctx.announce(tr('Personagem salvo: {0}.', [name]));
   }
 
@@ -154,7 +212,7 @@ export class CharacterEditor {
     this.busy = false;
     if (err) return this.showError(err);
     this.close();
-    this.button.focus();
+    this.opener.focus();
     this.ctx.announce(tr('O personagem voltou ao sorteio.'));
   }
 

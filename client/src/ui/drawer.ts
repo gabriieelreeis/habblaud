@@ -417,6 +417,7 @@ class AgentView {
       'div',
       { class: 'ui-drawer__view ui-agent-view' },
       h('div', { class: 'ui-hero' }, this.avatar, heroText),
+      this.character.openButton,
       this.character.el,
       this.title,
       this.gone,

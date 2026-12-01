@@ -8,6 +8,7 @@ import { drawArm, drawHood, drawLeg, drawNeck, drawPelvis, drawShoe, drawSkirt, 
 import { costumeLayers, extraLayers, glassesLayer, hatLayers, lanyardLayers } from './gear';
 import { hairBack, hairFront, type HairLayer, type Stage } from './hair';
 import { drawHead } from './head';
+import type { Piece } from './habbo-overlay';
 import { itemLayer } from './items';
 import type { Look } from './look';
 import { AX, AY, SHEET_H, SHEET_W, composite, rnd } from './paint';
@@ -40,6 +41,39 @@ const DIRS: Record<ScreenDir, { phi: number; mirror: boolean }> = {
   e: { phi: 90, mirror: true },
   se: { phi: 45, mirror: true },
 };
+
+/** Só o que está na mão, com o ponto da mão na folha (para prender num avatar de outra arte). */
+export function renderHeld(look: Look, dir: ScreenDir, req: AvatarRequest): Piece | null {
+  const { c, rig, v, mirror, buf } = loose(look, dir, req);
+  const item = itemLayer(c);
+  if (!item || !rig.itemAt) return null;
+  composite(buf, item.L, mirror, c.dx, c.dy);
+  buf.outline();
+  const p = proj(v, rig.itemAt.l, rig.itemAt.f, rig.itemAt.z);
+  return { buf, x: mirrorX(mirror, p.x + c.dx), y: p.y + c.dy, behind: item.behind };
+}
+
+/** Só a fantasia de época, com o centro da cabeça na folha. */
+export function renderCostume(look: Look, dir: ScreenDir, req: AvatarRequest): Piece | null {
+  const { c, rig, v, mirror, buf } = loose(look, dir, req);
+  const layers = costumeLayers(c);
+  if (!layers.length) return null;
+  for (const l of layers) composite(buf, l.L, mirror, c.dx, c.dy);
+  buf.outline();
+  const p = proj(v, 0, 0, rig.headZ);
+  return { buf, x: mirrorX(mirror, p.x + c.dx), y: p.y + c.dy, behind: false };
+}
+
+const mirrorX = (mirror: boolean, x: number): number => (mirror ? SHEET_W - x : x);
+
+function loose(look: Look, dir: ScreenDir, req: AvatarRequest) {
+  const d = DIRS[dir];
+  const buf = new PixelBuf(SHEET_W, SHEET_H);
+  const v = makeView(d.phi);
+  const rig = makeRig(req.pose, req.frame, req.seated, req.held);
+  const c: Ctx = { look, v, rig, buf, mirror: d.mirror, costume: req.costume, dx: 0, dy: 0, frame: req.frame };
+  return { c, rig, v, buf, mirror: d.mirror };
+}
 
 export function renderAvatar(look: Look, dir: ScreenDir, req: AvatarRequest): BufSprite {
   const d = DIRS[dir];

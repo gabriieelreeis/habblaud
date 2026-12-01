@@ -86,7 +86,7 @@ describe('quem senta: o que vai por cima (front)', () => {
   it('sofá: o braço leste vai no front nas duas direções, o oeste fica na base', () => {
     for (const d of ['up', 'down'] as const) {
       const f = renderIsoFurniture('sofa', d, 0, 0, d);
-      expect(opaqueAt(f.front, 45.5, 8, 15)).toBe(true);
+      expect(opaqueAt(f.front, 29.5, 8, 15)).toBe(true);
       expect(opaqueAt(f.base, 2.5, 8, 15)).toBe(true);
     }
     expect(opaqueAt(renderIsoFurniture('sofa', 'down', 0, 0, 'down').front, 2.5, 8, 15)).toBe(false);

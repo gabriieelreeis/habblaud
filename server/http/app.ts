@@ -517,6 +517,7 @@ export function createApiHandler(deps: ApiDeps): (req: IncomingMessage, res: Ser
           spawn: !!deps.spawn && trusted(req, 'spawn'),
           world: !!deps.world && !!deps.terminal && !remote && isLoopbackHost(req.headers.host),
           party: trusted(req, 'party'),
+          character: !!deps.terminal && trusted(req, 'character'),
           presentations: !!deps.presentations?.canRequest && trusted(req, 'messages'),
           messageImages: !!deps.messages && !!deps.messageImages && trusted(req, 'messages'),
         };
@@ -596,11 +597,12 @@ export function createApiHandler(deps: ApiDeps): (req: IncomingMessage, res: Ser
     }
     const characterMatch = CHARACTER_ROUTE.exec(path);
     if (characterMatch) {
-      // Mudar o personagem age sobre o escritório: a mesma trava do terminal (bind local + Host local).
+      // Mudar o personagem age sobre o escritório: a trava do terminal (bind local) e, de onde vem o pedido, Host local
+      // ou a porta remota com login (`character`).
       if (method !== 'PUT' && method !== 'DELETE') methodNotAllowed(res, 'PUT, DELETE');
       else if (!deps.terminal) {
         sendJson(res, 403, { error: tr('editar o personagem desligado: só funciona com o Habblaud acessível apenas pelo próprio computador') });
-      } else if (!trusted(req)) {
+      } else if (!trusted(req, 'character')) {
         sendJson(res, 403, { error: denied(req, tr('o personagem só é editado pelo próprio computador (http://localhost ou http://127.0.0.1)')) });
       } else {
         let id: string;

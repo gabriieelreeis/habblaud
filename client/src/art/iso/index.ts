@@ -22,6 +22,7 @@ export const ISO_HEIGHT: Partial<Record<FurnitureKind, number>> = {
   trash_bin: 9,
   plant_small: 16,
   plant_tall: 40,
+  club_decor: 40,
   glass_partition: 34,
   binder_shelf: 52,
   meeting_table: 18,
@@ -59,6 +60,8 @@ function placeholder(kind: FurnitureKind): BufFurniture {
 
 function build(kind: FurnitureKind, variant: string | undefined, state: number, seed: number, facing: Dir): BufFurniture | null {
   switch (kind) {
+    case 'club_decor':
+      return O.plantTall('ficus', seed);
     case 'desk':
       return O.desk(variant, seed);
     case 'desk_back':
@@ -110,6 +113,12 @@ function mirror(f: BufFurniture): BufFurniture {
     return { buf: sp.buf.flipped(), ax: sp.buf.w - sp.ax, ay: sp.ay, rects };
   };
   return { base: flip(f.base), front: f.front ? flip(f.front) : undefined };
+}
+
+/** O que fica em cima da mesa (a tela continua sendo a nossa, viva), sem a mesa. */
+export function renderDeskTop(kind: 'desk' | 'desk_back', variant?: string, state?: number, seed?: number): BufFurniture {
+  const n = normalizeFurniture(kind, variant, state, seed);
+  return kind === 'desk' ? O.desk(n.variant, n.vseed, false) : O.deskBack(n.variant, n.vseed, false);
 }
 
 /**

@@ -123,6 +123,8 @@ export interface Sprite {
   rects?: Partial<Record<SpriteRectName, Rect>>;
   /** Retângulo dos pixels visíveis (alfa > 16), quando a arte já mediu: evita ler o canvas de volta da placa de vídeo. */
   opaque?: Rect;
+  /** Pixels de mundo por pixel do sprite (ausente = 1): arte com o dobro de resolução usa 0,5. */
+  scale?: number;
 }
 
 /** `front` é desenhado POR CIMA de quem está sentado/dentro (ex.: encosto da cadeira, porta da cabine). */
@@ -192,7 +194,7 @@ export type FurnitureKind =
   | 'cafe_table' // 1x1 mesinha redonda.
   | 'cafe_chair' // 1x1 assento. variant = direção para onde quem senta olha: 'up' | 'down' | 'left' | 'right'. front quando 'up'.
   // --- lounge
-  | 'sofa' // 3x1 assento. variant 'down' (de frente p/ câmera) | 'up' (de costas, front = encosto).
+  | 'sofa' // 2x1 assento. variant 'down' (de frente p/ câmera) | 'up' (de costas, front = encosto).
   | 'armchair' // 1x1 assento. variants como cafe_chair.
   | 'coffee_table' // 2x1 mesa de centro.
   | 'pingpong_table' // 3x2 mesa de ping-pong (rede vertical no meio; jogadores nas pontas oeste/leste).
@@ -203,7 +205,9 @@ export type FurnitureKind =
   | 'sink' // 1x1 pia com gabinete (encostada na parede norte; use 'mirror' na parede acima).
   // --- recepção
   | 'reception_desk' // 3x1 balcão de recepção.
-  | 'bench'; // 2x1 banco de espera (assento, olhando para baixo).
+  | 'bench' // 2x1 banco de espera (assento, olhando para baixo).
+  // --- enfeites
+  | 'club_decor'; // 1x1 enfeite. variants: 'totem' | 'butler' | 'chocomaster' (mobis do Habbo; sem eles, uma planta).
 
 export interface FurnitureDef {
   mount: 'floor' | 'wall';
@@ -267,7 +271,7 @@ export const FURNITURE: Readonly<Record<FurnitureKind, FurnitureDef>> = {
   vending_machine: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   cafe_table: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   cafe_chair: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: false, seat: true, variants: ['up', 'down', 'left', 'right'] },
-  sofa: { mount: 'floor', footprint: { w: 3, h: 1 }, blocks: false, seat: true, variants: ['down', 'up'] },
+  sofa: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: false, seat: true, variants: ['down', 'up'] },
   armchair: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: false, seat: true, variants: ['up', 'down', 'left', 'right'] },
   coffee_table: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: true },
   pingpong_table: { mount: 'floor', footprint: { w: 3, h: 2 }, blocks: true },
@@ -277,6 +281,7 @@ export const FURNITURE: Readonly<Record<FurnitureKind, FurnitureDef>> = {
   sink: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   reception_desk: { mount: 'floor', footprint: { w: 3, h: 1 }, blocks: true },
   bench: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: false, seat: true },
+  club_decor: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true, variants: ['totem', 'butler', 'chocomaster'] },
 };
 
 export type FloorKind =

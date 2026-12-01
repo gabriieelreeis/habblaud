@@ -455,6 +455,8 @@ export interface AccessInfo {
    * remota, só com `party` em HABBLAUD_REMOTE_ALLOW. Ausente em servidores antigos.
    */
   party?: boolean;
+  /** Pode editar personagens (PUT/DELETE /api/agents/:id/character), também pela porta remota. Ausente em servidores antigos. */
+  character?: boolean;
   /**
    * Pode pedir uma apresentação pela TV de uma sala (POST /api/presentations/request): as apresentações ligadas, as
    * mensagens pelo escritório ligadas e a trava delas (local, ou `messages` em HABBLAUD_REMOTE_ALLOW). Ver as

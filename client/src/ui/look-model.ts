@@ -157,6 +157,7 @@ function pinned(a: Appearance): LookParts {
   const l = lookFromAppearance(a);
   const out: Record<string, string> = {};
   for (const k of LOOK_KEYS) out[k] = PIECE_OF[k](l);
+  if (a.pieces?.figure) out.figure = a.pieces.figure;
   return out as LookParts;
 }
 
@@ -239,5 +240,6 @@ export function editedParts(base: Appearance, edited: Appearance): AgentParts {
   }
   const out: Record<string, string> = { ...old };
   for (const k of LOOK_KEYS) if (pieces[k] !== undefined) out[k] = pieces[k];
+  if (edited.pieces?.figure) out.figure = edited.pieces.figure;
   return out as AgentParts;
 }
