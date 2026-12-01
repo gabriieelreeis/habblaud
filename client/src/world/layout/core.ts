@@ -52,6 +52,7 @@ export function layoutReception(): AreaLayout {
   b.furn('coffee_table', 10, 8, undefined, { order: 0.58 });
   b.seat('armchair', 'armchair', 12, 8, 'left', 'left', { order: 0.61 });
   b.furn('plant_tall', 14, 9, 'palm', { order: 0.22 });
+  b.furn('club_decor', 7, 5, 'butler', { order: 0.23 });
 
   // banco de espera (olhando para baixo)
   const bench = b.furn('bench', 2, 7, undefined, { order: 0.5 });
@@ -176,6 +177,7 @@ export function layoutCafe(): AreaLayout {
   b.furn('plant_tall', 1, 10, 'monstera', { order: 0.2 });
   b.furn('plant_tall', 14, 10, 'ficus', { order: 0.21 });
   b.furn('trash_bin', 1, 6, undefined, { order: 0.6 });
+  b.furn('club_decor', 1, 8, 'chocomaster', { order: 0.25 });
 
   // aberta para o corredor com vidro
   for (const lx of [1, 2, 3, 4, 5, 10, 11, 12, 13, 14]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
@@ -206,8 +208,12 @@ export function layoutLounge(): AreaLayout {
   b.wall('painting', 1.75, undefined, { order: 0.5 });
 
   // sofá de costas para a câmera, de frente para a TV
-  const sofa = b.furn('sofa', 3, 6, 'up', { order: 0.5 });
-  for (let i = 0; i < 3; i++) b.seat('sofa', 'sofa', 3 + i, 6, 'up', 'up', { noFurniture: true, furnitureId: sofa });
+  // dois sofás lado a lado, centrados na TV
+  for (const lx of [2, 4]) {
+    const sofa = b.furn('sofa', lx, 6, 'up', { dx: TILE / 2, order: 0.5 });
+    for (let i = 0; i < 2; i++) b.seat('sofa', 'sofa', lx + i, 6, 'up', 'up', { dx: TILE / 2, noFurniture: true, furnitureId: sofa });
+  }
+  b.furn('club_decor', 1, 4, 'totem', { order: 0.24 });
   b.furn('coffee_table', 3, 4, undefined, { dx: TILE / 2, order: 0.45 });
   b.block(5, 4, 1, 1);
   b.seat('armchair', 'armchair', 2, 4, 'right', 'right', { order: 0.55 });

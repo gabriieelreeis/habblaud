@@ -48,7 +48,7 @@ describe('móveis isométricos', () => {
     expect(renderIsoFurniture('office_chair').front).toBeDefined();
     expect(renderIsoFurniture('office_chair_front').front).toBeUndefined();
     // no sofá olhando para o sul, o front é só o braço leste: bem mais baixo que o encosto
-    expect(renderIsoFurniture('sofa', 'down').front!.ay).toBeLessThan(renderIsoFurniture('sofa', 'up').front!.ay - 10);
+    expect(renderIsoFurniture('sofa', 'down').front!.ay).toBeLessThan(renderIsoFurniture('sofa', 'up').front!.ay - 5);
     expect(renderIsoFurniture('toilet_stall', undefined, 1).front).toBeDefined();
   });
 

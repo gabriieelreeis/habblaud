@@ -33,6 +33,12 @@ describe('mobi do Habbo', () => {
     expect(composeFurni(pieces, () => null, true)).toBeNull();
   });
 
+  it('num mobi de dois tiles, mede a profundidade a partir do tile da peça', () => {
+    const front = (z: number, tiles: number) => !!composeFurni([{ ...furniPieces(spec, 'x', 2)[1], z }], () => dot(1), true, tiles)!.front;
+    expect([-1, 30, 500, 999, 1000, 1030, 1500].map((z) => front(z, 2))).toEqual([false, true, true, false, false, true, true]);
+    expect(front(1000, 1)).toBe(true);
+  });
+
   it('espelhado, apoia pelo outro lado', () => {
     const frame = composeFurni(furniPieces(spec, 'x', 4), () => dot(1), false)!;
     expect(frame.ax).toBe(-1);

@@ -82,17 +82,53 @@ export function furniDirection(kind: FurnitureKind, variant: string | undefined,
   return TILE_DIR[KIND_DIR[kind] ?? ((variant && DIRS.includes(variant) ? variant : facing) as Dir)];
 }
 
-/** O desenho de um mobi para um móvel, ancorado no canto de trás do footprint, ou null se o móvel não tem mobi. */
-export function furniImages(kind: FurnitureKind, variant: string | undefined, facing: Dir, source: ReadonlyMap<string, LoadedFurni> = loaded): FurniImages | null {
-  const choice = furniChoice(kind, variant);
-  const furni = choice && source.get(choice.name);
-  if (!choice || !furni) return null;
-  const direction = availableDirection(furni.spec, furni.name, furniDirection(kind, variant, facing));
-  const frame = composeFurni(furniPieces(furni.spec, furni.name, direction), (s) => furni.bitmaps.get(s) ?? null, !!FURNITURE[kind].seat);
+/** Um mobi montado numa direção, já reduzido e ancorado no canto de trás do footprint. */
+function assemble(furni: LoadedFurni, wanted: number, splitFront: boolean, lift: number): FurniImages | null {
+  const direction = availableDirection(furni.spec, furni.name, wanted);
+  const tiles = Math.max(furni.spec.width, furni.spec.length);
+  const frame = composeFurni(furniPieces(furni.spec, furni.name, direction), (s) => furni.bitmaps.get(s) ?? null, splitFront, tiles);
   if (!frame) return null;
   const place = (pixels: Pixels): FurniLayerImage => {
     const small = halveFrame(pixels, frame.ax, frame.ay);
-    return { ax: small.ax, ay: small.ay - ORIGIN_DOWN + (choice.lift ?? 0), pixels: small.pixels };
+    return { ax: small.ax, ay: small.ay - ORIGIN_DOWN + lift, pixels: small.pixels };
   };
   return { base: place(frame.base), front: frame.front && place(frame.front) };
+}
+
+/** O desenho do mobi (ou da pilha de mobis) de um móvel, ou null se o móvel não tem mobi ou falta algum arquivo. */
+export function furniImages(kind: FurnitureKind, variant: string | undefined, facing: Dir, source: ReadonlyMap<string, LoadedFurni> = loaded): FurniImages | null {
+  const choice = furniChoice(kind, variant);
+  if (!choice) return null;
+  const wanted = choice.direction ?? furniDirection(kind, variant, facing);
+  const parts = [{ name: choice.name, up: 0 }, ...(choice.stack ?? [])].map(({ name, up }) => {
+    const furni = source.get(name);
+    return furni ? assemble(furni, wanted, !!FURNITURE[kind].seat, (choice.lift ?? 0) + up) : null;
+  });
+  if (parts.some((p) => !p)) return null;
+  const [first, ...above] = parts as FurniImages[];
+  return above.length ? { base: stackImages([first.base, ...above.map((p) => p.base)]), front: first.front } : first;
+}
+
+/** Junta desenhos pelas âncoras, o primeiro embaixo. */
+export function stackImages(images: readonly FurniLayerImage[]): FurniLayerImage {
+  const ax = Math.max(...images.map((i) => i.ax));
+  const ay = Math.max(...images.map((i) => i.ay));
+  const width = ax + Math.max(...images.map((i) => i.pixels.width - i.ax));
+  const height = ay + Math.max(...images.map((i) => i.pixels.height - i.ay));
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (const { pixels, ...at } of images) {
+    for (let y = 0; y < pixels.height; y++) {
+      for (let x = 0; x < pixels.width; x++) {
+        const from = (y * pixels.width + x) * 4;
+        const alpha = pixels.rgba[from + 3];
+        if (!alpha) continue;
+        const to = ((y + ay - at.ay) * width + x + ax - at.ax) * 4;
+        const under = rgba[to + 3];
+        const out = alpha + (under * (255 - alpha)) / 255;
+        for (let c = 0; c < 3; c++) rgba[to + c] = Math.round((pixels.rgba[from + c] * alpha + (rgba[to + c] * under * (255 - alpha)) / 255) / out);
+        rgba[to + 3] = Math.round(out);
+      }
+    }
+  }
+  return { ax, ay, pixels: { width, height, rgba } };
 }

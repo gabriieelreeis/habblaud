@@ -335,43 +335,43 @@ function legs(b: PixelBuf, xs: readonly number[], y: number): void {
 
 export function sofa(variant: string | undefined): BufFurniture {
   const up = variant === 'up';
-  const s = floorSheet(3, 1, 14);
+  const s = floorSheet(2, 1, 14);
   const b = s.buf;
   if (!up) {
     // Encosto com 3 almofadas (de frente para a câmera).
-    b.rect(5, -11, 38, 13, SOFA.dk);
-    b.hline(6, 41, -11, SOFA.base);
-    for (let i = 0; i < 3; i++) cushion(b, 6 + i * 12, -10, 12, 11, SOFA, 2);
-    b.hline(6, 41, 1, SOFA.dd);
+    b.rect(5, -11, 22, 13, SOFA.dk);
+    b.hline(6, 25, -11, SOFA.base);
+    for (let i = 0; i < 2; i++) cushion(b, 6 + i * 10, -10, 10, 11, SOFA, 2);
+    b.hline(6, 25, 1, SOFA.dd);
     // Assento com 3 almofadas e borda frontal clara.
-    for (let i = 0; i < 3; i++) cushion(b, 6 + i * 12, 2, 12, 7, ramp(SOFA.lt, 0.06), 4);
+    for (let i = 0; i < 2; i++) cushion(b, 6 + i * 10, 2, 10, 7, ramp(SOFA.lt, 0.06), 4);
     // Base frontal e pés.
-    b.rect(5, 9, 38, 5, SOFA.dk);
-    b.hline(5, 42, 9, SOFA.base);
-    b.hline(5, 42, 13, SOFA.dd);
-    legs(b, [7, 39], 14);
+    b.rect(5, 9, 22, 5, SOFA.dk);
+    b.hline(5, 26, 9, SOFA.base);
+    b.hline(5, 26, 13, SOFA.dd);
+    legs(b, [7, 23], 14);
     rollArm(b, 0, -5, 6, 13);
-    rollArm(b, 42, -5, 6, 13);
-    legs(b, [1, 45], 14);
+    rollArm(b, 26, -5, 6, 13);
+    legs(b, [1, 29], 14);
     pillow(b, 7, -5);
-    pillow(b, 35, -5);
+    pillow(b, 19, -5);
     b.outline();
-    contact(b, -1, 13, 50, 4, 0.24);
+    contact(b, -1, 13, 34, 4, 0.24);
     return { base: s };
   }
   // De costas (quem senta olha para o norte): base = braços altos + faixa do assento + só o topo
   // das almofadas; front = traseira do encosto (painel contínuo, sem divisões de assento).
-  backSeat(b, 5, 42);
+  backSeat(b, 5, 26);
   pillowTop(b, 8, -3);
-  pillowTop(b, 34, -3);
+  pillowTop(b, 18, -3);
   rollArm(b, 0, -7, 6, 13);
-  rollArm(b, 42, -7, 6, 13);
+  rollArm(b, 26, -7, 6, 13);
   b.outline();
-  contact(b, -1, 13, 50, 4, 0.24);
-  const front = floorSheet(3, 1, 14);
+  contact(b, -1, 13, 34, 4, 0.24);
+  const front = floorSheet(2, 1, 14);
   const f = front.buf;
-  backPanel(f, 0, 47);
-  darkLegs(f, [2, 23, 44], 14);
+  backPanel(f, 0, 31);
+  darkLegs(f, [2, 15, 28], 14);
   f.outline();
   return { base: s, front };
 }

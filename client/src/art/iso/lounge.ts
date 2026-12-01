@@ -24,15 +24,15 @@ function fabric(m: Ramp): BoxMat {
 type Dir = 'up' | 'down' | 'left' | 'right';
 
 /**
- * Sofá 3x1; cada tile é um lugar. Vai no front tudo o que fica ao sul ou ao leste de quem senta: o braço leste e, olhando
+ * Sofá 2x1; cada tile é um lugar. Vai no front tudo o que fica ao sul ou ao leste de quem senta: o braço leste e, olhando
  * para o norte, o encosto.
  */
 export function sofa(variant: string | undefined): BufFurniture {
   const front = variant === 'up';
-  const s = new Iso(3, 1, 40);
-  const f = new Iso(3, 1, 40);
-  s.shadow(0, 1, 48, 15, 0.22);
-  for (const x of [2, 43]) {
+  const s = new Iso(2, 1, 40);
+  const f = new Iso(2, 1, 40);
+  s.shadow(0, 1, 32, 15, 0.22);
+  for (const x of [2, 27]) {
     s.box(x, 2, 0, x + 3, 4, 3, LEG);
     s.box(x, 12, 0, x + 3, 14, 3, LEG);
   }
@@ -41,20 +41,20 @@ export function sofa(variant: string | undefined): BufFurniture {
     t.box(x0, 1, 17, x1, 15, 18, { top: FABRIC.hi, south: FABRIC.lt, east: FABRIC.base });
   };
   if (!front) {
-    s.box(5, 1, 3, 43, 5, 22, fabric(FABRIC));
-    s.box(5, 5, 3, 43, 15, SEAT_Z - 1, fabric(FABRIC_DK));
-    for (let i = 0; i < 3; i++) s.box(5 + i * 12.67, 5, SEAT_Z - 1, 5 + (i + 1) * 12.67 - 0.5, 15, SEAT_Z, fabric(FABRIC));
-    s.box(8, 5, SEAT_Z, 15, 9, SEAT_Z + 8, fabric(CUSHION));
-    s.box(34, 5, SEAT_Z, 41, 9, SEAT_Z + 8, fabric(CUSHION));
+    s.box(5, 1, 3, 27, 5, 22, fabric(FABRIC));
+    s.box(5, 5, 3, 27, 15, SEAT_Z - 1, fabric(FABRIC_DK));
+    for (let i = 0; i < 2; i++) s.box(5 + i * 11, 5, SEAT_Z - 1, 5 + (i + 1) * 11 - 0.5, 15, SEAT_Z, fabric(FABRIC));
+    s.box(7, 5, SEAT_Z, 13, 9, SEAT_Z + 8, fabric(CUSHION));
+    s.box(19, 5, SEAT_Z, 25, 9, SEAT_Z + 8, fabric(CUSHION));
     arm(s, 0, 5);
-    arm(f, 43, 48);
+    arm(f, 27, 32);
     return { base: s.finish(), front: f.finish() };
   }
-  s.box(5, 1, 3, 43, 11, SEAT_Z - 1, fabric(FABRIC_DK));
-  for (let i = 0; i < 3; i++) s.box(5 + i * 12.67, 1, SEAT_Z - 1, 5 + (i + 1) * 12.67 - 0.5, 11, SEAT_Z, fabric(FABRIC));
+  s.box(5, 1, 3, 27, 11, SEAT_Z - 1, fabric(FABRIC_DK));
+  for (let i = 0; i < 2; i++) s.box(5 + i * 11, 1, SEAT_Z - 1, 5 + (i + 1) * 11 - 0.5, 11, SEAT_Z, fabric(FABRIC));
   arm(s, 0, 5);
-  f.box(5, 11, 3, 43, 15, 22, fabric(FABRIC));
-  arm(f, 43, 48);
+  f.box(5, 11, 3, 27, 15, 22, fabric(FABRIC));
+  arm(f, 27, 32);
   return { base: s.finish(), front: f.finish() };
 }
 

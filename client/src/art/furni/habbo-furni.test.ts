@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FURNITURE, type FurnitureKind } from '../api';
-import { furniDirection, furniImages, preloadHabboFurni } from './habbo-furni';
+import { furniDirection, furniImages, preloadHabboFurni, stackImages } from './habbo-furni';
 import { HABBO_FURNI, furniChoice, usedFurni } from './habbo-furni-map';
 
 describe('mobis do escritório', () => {
@@ -24,6 +24,14 @@ describe('mobis do escritório', () => {
     expect(furniDirection('office_chair_front', 'black', 'down')).toBe(4);
     expect(furniDirection('cafe_chair', 'left', 'down')).toBe(6);
     expect(furniDirection('bookshelf', undefined, 'right')).toBe(2);
+  });
+
+  it('empilha o totem pelas âncoras, a peça de cima por último', () => {
+    const dot = (r: number, ay: number) => ({ ax: 0, ay, pixels: { width: 1, height: 1, rgba: Uint8ClampedArray.from([r, 0, 0, 255]) } });
+    const got = stackImages([dot(10, 0), dot(20, 2)]);
+    expect([got.ax, got.ay, got.pixels.width, got.pixels.height]).toEqual([0, 2, 1, 3]);
+    expect([got.pixels.rgba[0], got.pixels.rgba[8]]).toEqual([20, 10]);
+    expect(usedFurni()).toEqual(expect.arrayContaining(['totem_leg', 'totem_head', 'totem_planet', 'club_sofa']));
   });
 
   it('sem os arquivos, fica o desenho próprio', async () => {

@@ -40,6 +40,11 @@ do meio (0.**3**.0).
 
 ### Adicionado
 
+- **Sofás Club e totem no escritório:** o lounge ganhou dois sofás verdes do Habbo Club antigo (4 lugares), e as
+  poltronas, as cadeiras da copa, o banco de espera, a mesa de centro e as luminárias também são do Club. Há um totem
+  completo no lounge, o Mordomo na recepção e a Chocomaster na copa. Quem divide um sofá não encobre mais o colega do
+  lado errado, e a raquete de pingue-pongue fica na mão, não no rosto. Rode `npm run habbo:furni` de novo antes do
+  `npm run docker:up`.
 - **Escritório com mobis do Habbo:** cadeiras, poltronas, sofás, bancos, mesas, estantes, plantas, luminária e os
   móveis da copa, da recepção e do banheiro usam mobis do Habbo, nos mesmos lugares. A tela de cada mesa continua
   mostrando o trabalho do agente, e o que tem animação ou função própria (TV, quadro, relógio, cafeteira, fliperama,

@@ -8,6 +8,10 @@ export interface HabboFurniChoice {
   name: string;
   /** Sobe (ou desce) o desenho, em px de mundo, para o assento ou o tampo cair na altura do escritório. */
   lift?: number;
+  /** Direção fixa do Habbo, para o mobi que só tem o desenho certo numa delas. */
+  direction?: number;
+  /** Mobis empilhados em cima deste, cada um tantos px de mundo acima do chão. */
+  stack?: readonly { name: string; up: number }[];
 }
 
 type Choice = HabboFurniChoice | Readonly<Record<string, HabboFurniChoice>>;
@@ -15,13 +19,14 @@ type Choice = HabboFurniChoice | Readonly<Record<string, HabboFurniChoice>>;
 export const HABBO_FURNI: Partial<Record<FurnitureKind, Choice>> = {
   office_chair: { name: 'exe_chair2' },
   office_chair_front: { name: 'exe_chair2' },
-  cafe_chair: { name: 'chair_silo' },
-  armchair: { name: 'sofachair_silo' },
-  sofa: { name: 'exe_sofa' },
-  bench: { name: 'bench_armas' },
+  // Club (HC) antigo
+  cafe_chair: { name: 'hc_chr' },
+  armchair: { name: 'hc_chr' },
+  sofa: { name: 'club_sofa' },
+  bench: { name: 'hcsohva' },
   stool: { name: 'bar_chair_armas' },
   cafe_table: { name: 'table_silo_small' },
-  coffee_table: { name: 'classic6_lowtable' },
+  coffee_table: { name: 'hc_trll', direction: 2 },
   meeting_table: { name: 'exe_table' },
   reception_desk: { name: 'market_c19_checkoutdesk' },
   desk: { name: 'army_c15_table' },
@@ -42,7 +47,18 @@ export const HABBO_FURNI: Partial<Record<FurnitureKind, Choice>> = {
     succulent: { name: 'plant_small_cactus' },
     flower: { name: 'plant_sunflower' },
   },
-  floor_lamp: { name: 'lamp_armas' },
+  floor_lamp: { name: 'hc_lmpst' },
+  club_decor: {
+    totem: {
+      name: 'totem_leg',
+      stack: [
+        { name: 'totem_head', up: 21 },
+        { name: 'totem_planet', up: 50 },
+      ],
+    },
+    butler: { name: 'hc_btlr' },
+    chocomaster: { name: 'mocchamaster' },
+  },
   fridge: { name: 'fridge' },
   vending_machine: { name: 'olympics_r16_vendingmchn' },
   water_cooler: { name: 'matic_water_dispenser' },
@@ -50,6 +66,8 @@ export const HABBO_FURNI: Partial<Record<FurnitureKind, Choice>> = {
   counter_sink: { name: 'bathroom_sinkmodule4' },
   sink: { name: 'bathroom_sinkmodule1' },
 };
+
+const namesOf = (c: HabboFurniChoice): string[] => [c.name, ...(c.stack ?? []).map((s) => s.name)];
 
 const isSingle = (c: Choice): c is HabboFurniChoice => typeof (c as HabboFurniChoice).name === 'string';
 
@@ -62,5 +80,5 @@ export function furniChoice(kind: FurnitureKind, variant: string | undefined): H
 
 /** Todos os mobis usados, sem repetição (o que `npm run habbo:furni` baixa e o escritório carrega ao abrir). */
 export function usedFurni(): string[] {
-  return [...new Set(Object.values(HABBO_FURNI).flatMap((c) => (isSingle(c) ? [c.name] : Object.values(c).map((x) => x.name))))].sort();
+  return [...new Set(Object.values(HABBO_FURNI).flatMap((c) => (isSingle(c) ? [c] : Object.values(c)).flatMap(namesOf)))].sort();
 }

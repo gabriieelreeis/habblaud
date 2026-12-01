@@ -547,11 +547,11 @@ describe('legibilidade das mesas, sofá e olhos', () => {
     if (!front) return;
     // Linha no meio da face traseira: uma cor só de ponta a ponta (fora as bordas).
     const row = new Set<number>();
-    for (let fx = 2; fx <= 45; fx++) row.add(Math.round(lumAt(front, 3, 1, fx, 8) * 1000));
+    for (let fx = 2; fx <= 29; fx++) row.add(Math.round(lumAt(front, 2, 1, fx, 8) * 1000));
     expect(row.size).toBe(1);
     // Os braços sobem acima do encosto (lê como "visto de trás").
-    expect(lumAt(f.base, 3, 1, 2, -4)).toBeGreaterThan(0);
-    expect(f.base.buf.alpha(f.base.ax - 24 + 2, f.base.ay - 16 - 4)).toBeGreaterThan(200);
+    expect(lumAt(f.base, 2, 1, 2, -4)).toBeGreaterThan(0);
+    expect(f.base.buf.alpha(f.base.ax - 16 + 2, f.base.ay - 16 - 4)).toBeGreaterThan(200);
   });
 
   it('olhos mantêm contraste com a pele em todos os tons (brilho nos tons escuros)', () => {
