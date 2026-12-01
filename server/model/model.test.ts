@@ -862,7 +862,7 @@ describe('Office: aparência por sessão', () => {
 });
 
 describe('reinício do computador: id de sessão provisório e registro antigo', () => {
-  const look = { figure: 'hd-180-1.ch-3030-92' };
+  const look = { hairStyle: 'bob' as const, figure: 'hd-180-1.ch-3030-92' };
   type Env = ReturnType<typeof makeOffice>;
   const arrive = (env: Env, id: string, sessionId: string, cwd = '/p/corp') =>
     env.office.addMain({ id, account: 'acc', sessionId, cwd, role: 'x', startedAt: env.now(), status: 'idle' });
