@@ -18,6 +18,7 @@ import { describePrompt, describeShellJob, describeTool, SHELL_DONE_TOOL, SHELL_
 import { answerSummary, ASK_TOOL, checkAnswers } from '../answers';
 import { describeGitHubEvent, GITHUB_TOOL, RoomEffects } from '../github';
 import { hash32, mulberry32 } from '../hash';
+import { subFigure } from '../habbo-sub-figure';
 import { describeMessage, MESSAGE_TOOL } from '../messages';
 import { pickName } from '../names';
 import { demoGitHubEvent } from './github';
@@ -618,6 +619,7 @@ export class DemoSimulator {
       statusSince: now,
       stats: { toolCalls: 0, tokensIn: 0, tokensOut: 0, subagents: 0 },
       seed: hash32(id),
+      parts: { figure: subFigure(id) },
       background: rng() < 0.3,
     };
     if (parent.info.provider === 'codex') info.provider = 'codex';

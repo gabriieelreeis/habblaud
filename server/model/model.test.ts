@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Activity } from '../../shared/types';
-import { nameKey } from '../../shared/appearance';
+import { nameKey, parseFigure } from '../../shared/appearance';
+import { subFigure } from '../../shared/habbo-sub-figure';
 import { hash32 } from '../../shared/hash';
 import { NAME_POOL } from '../../shared/names';
 import { setQuiet } from '../log';
@@ -320,6 +321,16 @@ describe('Office', () => {
     // 'claude' explícito fica ausente (ausente = 'claude').
     office.addMain({ id: 'acc:9', provider: 'claude', account: 'acc', sessionId: 's9', cwd: '/p/a', role: 'x', startedAt: now(), status: 'working' });
     expect(office.get('acc:9')).not.toHaveProperty('provider');
+  });
+
+  it('subagente nasce com figura do Habbo estável, sem dar figura ao principal', () => {
+    const { office, now } = makeOffice();
+    office.addMain({ id: 'acc:1', account: 'acc', sessionId: 's1', cwd: '/p/a', role: 'x', startedAt: now(), status: 'working' });
+    office.addSub({ id: 's1:sub1', parentId: 'acc:1', sessionId: 's1', role: 'worker', background: false, startedAt: now() });
+    const sub = office.get('s1:sub1')!;
+    expect(sub.parts?.figure).toBe(subFigure('s1:sub1'));
+    expect(parseFigure(sub.parts!.figure!)).toBe(sub.parts!.figure);
+    expect(office.get('acc:1')!.parts).toBeUndefined();
   });
 
   it('rev só muda quando algo mudou', () => {

@@ -31,6 +31,7 @@ import { nameKey, type AppearanceParts } from '../../shared/appearance';
 import { DemoSimulator } from '../../shared/demo/simulator';
 import { describeGitHubEvent, githubEventKey, RoomEffects, type GitHubEvent } from '../../shared/github';
 import { hash32 } from '../../shared/hash';
+import { subFigure } from '../../shared/habbo-sub-figure';
 import { pickPartyRoom, type PartyRequest } from '../../shared/party';
 import type { RoomTv } from '../../shared/presentation';
 import { applyPermission } from '../permissions/registry';
@@ -700,6 +701,7 @@ export class Office {
       statusSince: now,
       stats: zeroStats(),
       seed: hash32(p.id),
+      parts: { figure: subFigure(p.id) },
     };
     if (parent.info.provider) info.provider = parent.info.provider;
     if (p.title) info.title = p.title;

@@ -280,6 +280,13 @@ reserva sem conexão. O editor não mostra mais as abas das peças desenhadas (o
   43 a 44 px; o boneco próprio, 50 (medidos com contorno e sombra).
 - **Editor:** a prévia usa os mesmos quadros; as miniaturas são montadas no navegador quando chegam perto da área
   visível da grade (~0,1 s por aba).
+- **Subagentes** (`shared/habbo-sub-figure.ts`): cada subagente novo recebe `parts.figure` em `Office.addSub`
+  (`server/model/office.ts`) e no simulador da demo (`shared/demo/simulator.ts`), com 24 figuras sorteadas pelo
+  `hash32(id)` — o mesmo id dá sempre a mesma figura, sem gravar nada em disco. As figuras foram sorteadas com as regras
+  do editor e conferidas no catálogo e nas bibliotecas `.swf` locais. Não dependem do pai, cobrem os três provedores
+  (Claude Code, Codex e OpenCode) e valem no escritório e nas fotos; o agente principal segue com o visual que o usuário
+  escolheu. Subagente continua sem editar personagem (`Office.editable()` só aceita principal). Para trocar as figuras,
+  edite a lista em `shared/habbo-sub-figure.ts` e rode os testes (`habbo-sub-figure.test.ts` valida o formato).
 
 Limitações: não há desenho oficial de dança nem de pingue-pongue nas peças de roupa, então a comemoração da festa e o
 jogo são combinações dos movimentos acima; sentado, o Habbo só olha para as diagonais; o Habblaud World segue com o

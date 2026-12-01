@@ -40,6 +40,10 @@ do meio (0.**3**.0).
 
 ### Adicionado
 
+- **Subagentes com avatar do Habbo:** todo subagente chamado de agora em diante nasce com uma figura do Habbo sorteada
+  pelo id dele — a mesma em cada reinício — no escritório, nas fotos e no celular. O principal continua com o visual que
+  você escolheu; só os subagentes ganham figura automática. As 24 figuras possíveis estão em
+  `shared/habbo-sub-figure.ts` e valem para Claude Code, Codex e OpenCode, além do modo demonstração.
 - **Sofás Club e totem no escritório:** o lounge ganhou dois sofás verdes do Habbo Club antigo (4 lugares), e as
   poltronas, as cadeiras da copa, o banco de espera, a mesa de centro e as luminárias também são do Club. Há um totem
   completo no lounge, o Mordomo na recepção e a Chocomaster na copa. Quem divide um sofá não encobre mais o colega do

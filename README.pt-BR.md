@@ -391,6 +391,8 @@ OpenCode e o protocolo do Habblaud World continuam os mesmos.
     `npm run habbo:assets` (baixa as peças originais, ~71 MB, para `~/.habblaud`) e depois `npm run docker:up`: os
     avatares são montados no seu computador, sem pedir nada ao Habbo. Sem as peças, o boneco próprio continua. Peças e
     catálogo pertencem ao Habbo: uso pessoal.
+  - **Subagentes do Habbo:** cada subagente chamado por um Claude Code, Codex ou OpenCode nasce com uma das 24 figuras
+    do Habbo, sorteada pelo id dele (a mesma a cada reinício). O agente principal mantém o visual escolhido no editor.
   - **Mobis do Habbo:** rode `npm run habbo:furni` (~0,4 MB) antes de `npm run docker:up` e a maior parte dos móveis
     vira mobi do Habbo; as telas das mesas e os itens animados continuam funcionando. Sem os arquivos, ficam os móveis
     próprios.

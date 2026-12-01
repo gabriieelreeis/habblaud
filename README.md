@@ -393,6 +393,8 @@ and the Habblaud World protocol stay the same.
     `npm run habbo:assets` (downloads the original pieces, ~71 MB, into `~/.habblaud`), then `npm run docker:up`:
     avatars are assembled on your computer, with no requests to Habbo. Without the pieces the built-in figure stays.
     Pieces and catalogue belong to Habbo: personal use.
+  - **Habbo subagents:** every subagent spawned by Claude Code, Codex or OpenCode starts with one of 24 Habbo figures,
+    drawn from its id (the same one on every restart). The main agent keeps the look chosen in the editor.
   - **Habbo furni:** run `npm run habbo:furni` (~0.4 MB) before `npm run docker:up` and most office furniture uses Habbo
     furni; desk screens and animated items keep working. Without the files the built-in furniture stays.
 - **Model, effort and immediate messages:** the drawer shows and switches each session's model and effort; the message
