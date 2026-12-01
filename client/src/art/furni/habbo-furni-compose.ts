@@ -154,8 +154,16 @@ function paint(into: Pixels, bitmap: Pixels, left: number, top: number, piece: F
   }
 }
 
-/** Empilha as camadas. `splitFront` separa o que fica na frente de quem senta. */
-export function composeFurni(pieces: readonly FurniPiece[], bitmapOf: (source: string) => Pixels | null, splitFront: boolean): FurniFrame | null {
+/** Num mobi de mais de um tile, o Habbo soma isto à profundidade das peças de cada tile seguinte. */
+const TILE_Z = 1000;
+
+/** A peça fica na frente de quem senta no tile dela? A folga aceita o 999 que alguns mobis usam por 1000 - 1. */
+function inFront(z: number, tiles: number): boolean {
+  return (tiles > 1 ? z - TILE_Z * Math.floor((z + 100) / TILE_Z) : z) > 0;
+}
+
+/** Empilha as camadas. `splitFront` separa o que fica na frente de quem senta; `tiles` é o comprimento do mobi. */
+export function composeFurni(pieces: readonly FurniPiece[], bitmapOf: (source: string) => Pixels | null, splitFront: boolean, tiles = 1): FurniFrame | null {
   const placed = pieces.flatMap((piece) => {
     const bitmap = bitmapOf(piece.asset.source);
     if (!bitmap) return [];
@@ -171,7 +179,7 @@ export function composeFurni(pieces: readonly FurniPiece[], bitmapOf: (source: s
   const base = blank();
   let front: Pixels | undefined;
   for (const p of placed) {
-    const ahead = splitFront && p.piece.z > 0;
+    const ahead = splitFront && inFront(p.piece.z, tiles);
     if (ahead) front ??= blank();
     paint(ahead ? front! : base, p.bitmap, p.left - x0, p.top - y0, p.piece);
   }

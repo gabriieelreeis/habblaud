@@ -65,6 +65,14 @@ export function boxOrder(a: Box, b: Box): number {
   return 0;
 }
 
+/**
+ * Desempate de quem está sentado. Quem divide um assento tem a mesma caixa; a posição no assento decide quem fica por
+ * cima, sempre entre a base (0) e a frente do móvel (1).
+ */
+export function seatBias(seat: Box, x: number, y: number): number {
+  return 0.5 + Math.max(-0.4, Math.min(0.4, (x + y - centerDepth(seat)) / 100));
+}
+
 /** Profundidade do centro da caixa (desempate). */
 export function centerDepth(b: Box): number {
   return (b.x0 + b.x1 + b.y0 + b.y1) / 2;

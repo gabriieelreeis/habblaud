@@ -281,6 +281,8 @@ export interface Composed extends Pixels {
   head?: Point;
   leftHand?: Point;
   rightHand?: Point;
+  /** O punho direito (a ponta do braço), para o que se segura pelo cabo; `rightHand` é o meio do braço. */
+  rightGrip?: Point;
 }
 
 const ANCHOR_OF: Record<string, 'head' | 'leftHand' | 'rightHand'> = { hd: 'head', lh: 'leftHand', rh: 'rightHand' };
@@ -292,6 +294,20 @@ function withRaisedArms(order: readonly string[], r: Recipe, direction: number):
   if (front && r.left && r.left.action !== 'crr') raised.push('lh', 'ls', 'lc');
   if (front && r.right && r.right.action !== 'crr') raised.push('rh', 'rs', 'rc');
   return raised.length ? [...order.filter((t) => !raised.includes(t)), ...raised] : order;
+}
+
+/** A ponta de um braço: o meio dos pixels mais distantes do ombro, que é o alto da imagem. */
+export function armTip({ width, height, rgba }: { width: number; height: number; rgba: ArrayLike<number> }, mirror = false): Point | undefined {
+  const seen: Point[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) if (rgba[(y * width + (mirror ? width - 1 - x : x)) * 4 + 3] > 128) seen.push({ x, y });
+  }
+  if (!seen.length) return undefined;
+  const mean = (points: Point[]): Point => ({ x: points.reduce((s, p) => s + p.x, 0) / points.length, y: points.reduce((s, p) => s + p.y, 0) / points.length });
+  const shoulder = mean(seen.filter((p) => p.y < seen[0].y + 4));
+  const far = (p: Point): number => Math.hypot(p.x - shoulder.x, p.y - shoulder.y);
+  const reach = Math.max(...seen.map(far));
+  return mean(seen.filter((p) => far(p) > reach - 4));
 }
 
 /** Empilha as camadas num quadro de AVATAR_WIDTH x AVATAR_HEIGHT. */
@@ -321,6 +337,10 @@ export function composeFigure(
       const y0 = ORIGIN_Y - layer.offset[1] + dy;
       const anchor = ANCHOR_OF[type];
       if (anchor) result[anchor] = { x: x0 + layer.width / 2, y: y0 + layer.height / 2 };
+      if (type === 'rh') {
+        const tip = armTip(layer, mirror);
+        if (tip) result.rightGrip = { x: x0 + tip.x, y: y0 + tip.y };
+      }
       const tint = part.color ? [0, 2, 4].map((i) => parseInt(part.color!.slice(i, i + 2), 16)) : null;
       for (let y = 0; y < layer.height; y++) {
         for (let x = 0; x < layer.width; x++) {

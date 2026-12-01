@@ -22,6 +22,7 @@ export const ISO_HEIGHT: Partial<Record<FurnitureKind, number>> = {
   trash_bin: 9,
   plant_small: 16,
   plant_tall: 40,
+  club_decor: 40,
   glass_partition: 34,
   binder_shelf: 52,
   meeting_table: 18,
@@ -59,6 +60,8 @@ function placeholder(kind: FurnitureKind): BufFurniture {
 
 function build(kind: FurnitureKind, variant: string | undefined, state: number, seed: number, facing: Dir): BufFurniture | null {
   switch (kind) {
+    case 'club_decor':
+      return O.plantTall('ficus', seed);
     case 'desk':
       return O.desk(variant, seed);
     case 'desk_back':

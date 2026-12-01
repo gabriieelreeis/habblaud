@@ -308,7 +308,14 @@ página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais
 - **Desenho:** `habbo-furni-compose.ts` monta as camadas do .swf (sombra, cor, luz) e reduz à metade, porque o cenário
   parado é desenhado em 1x; o resultado é um sprite comum, sem mudança no renderer. Nos assentos, as camadas com
   `z > 0` são a frente, desenhada por cima de quem senta.
-- **Lado:** as cadeiras de escritório olham para o lado do tipo; os outros assentos, para o da variante.
+- **Lado:** as cadeiras de escritório olham para o lado do tipo; os outros assentos, para o da variante. O mapa fixa a
+  direção (`direction`) quando o mobi só serve numa delas.
+- **Mobi de 2 tiles:** o Habbo soma 1000 à profundidade das peças de cada tile seguinte; a frente é medida dentro do
+  tile (`inFront`). Quem divide o assento é desenhado pela posição nele (`seatBias`, em `world/iso.ts`).
+- **Club e enfeites:** `club_decor` é um enfeite de 1x1 (totem, Mordomo, Chocomaster; sem os mobis, uma planta). O
+  totem são três mobis empilhados (`stack` no mapa). O lado leste da recepção fica atrás da parede da copa: enfeite
+  ali não aparece.
+- **Raquete:** vai no punho (`rightGrip`, a ponta do braço), não no meio dele.
 - **Funções:** na mesa, o monitor, o teclado e a tela viva continuam os nossos sobre o tampo do mobi; a luminária
   ganha o ponto de luz no topo. Seguem com o desenho próprio: cafeteira, TV, quadro, relógio, fliperama,
   pingue-pongue, cabine, elevador e os itens de parede (têm estado, animação ou tela), além de pufe, micro-ondas e

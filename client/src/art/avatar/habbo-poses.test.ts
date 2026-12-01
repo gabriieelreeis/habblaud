@@ -3,12 +3,27 @@ import type { HeldItem, Pose } from '../api';
 import { appearanceFromSeed } from '../character/appearance';
 import { lookFromAppearance } from './from-appearance';
 import { attach, handPoint } from './habbo-overlay';
+import { armTip } from './habbo-compose';
 import { habboRecipe, itemHand } from './habbo-poses';
 import { POSE_FRAMES } from './poses';
 import { SCREEN_DIRS, renderCostume, renderHeld } from './render';
 
 const POSES = Object.keys(POSE_FRAMES) as Pose[];
 const animation = (pose: Pose, seated: boolean) => Array.from({ length: POSE_FRAMES[pose] }, (_, f) => JSON.stringify(habboRecipe(pose, f, seated)));
+
+describe('punho', () => {
+  it('é a ponta do braço mais distante do ombro, também espelhado', () => {
+    // um braço em L: desce do ombro e dobra para a direita
+    const rgba = new Uint8ClampedArray(12 * 12 * 4);
+    for (let i = 0; i < 12; i++) {
+      rgba[(Math.min(i, 8) * 12 + 1) * 4 + 3] = 255;
+      if (i > 0) rgba[(8 * 12 + i) * 4 + 3] = 255;
+    }
+    expect(armTip({ width: 12, height: 12, rgba })!.x).toBeGreaterThan(8);
+    expect(armTip({ width: 12, height: 12, rgba }, true)!.x).toBeLessThan(3);
+    expect(armTip({ width: 2, height: 2, rgba: new Uint8ClampedArray(16) })).toBeUndefined();
+  });
+});
 
 describe('as 20 poses no avatar do Habbo', () => {
   it('todas se mexem', () => {
@@ -38,7 +53,9 @@ describe('as 20 poses no avatar do Habbo', () => {
     const [a, b] = [habboRecipe('play', 0, false, 'paddle'), habboRecipe('play', 1, false, 'paddle')];
     expect([a.body, b.body]).toEqual(['wlk', 'wlk']);
     expect(a.frame).not.toBe(b.frame);
-    expect(a.right).not.toEqual(b.right);
+    // o braço balança, mas nunca faz o gesto de beber: a raquete ia parar na boca
+    expect(a.rightDy).not.toBe(b.rightDy);
+    expect([a.right, b.right].map((r) => r?.action)).toEqual(['crr', 'crr']);
     expect(itemHand('paddle', 'play')).toBe('right');
   });
 

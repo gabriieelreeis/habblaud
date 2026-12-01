@@ -109,8 +109,9 @@ export function habboRecipe(pose: Pose, frame: number, seated: boolean, held: He
       // raquete vai e volta, pernas trocando o apoio
       r.body = 'wlk';
       r.frame = k ? 1 : 3;
-      r.right = k ? sip : carry;
-      r.rightDy = k ? 2 : -1;
+      // a mão fica à frente do corpo: o gesto de beber levava a raquete à boca
+      r.right = carry;
+      r.rightDy = k ? -4 : 2;
       r.lift = k ? 0 : 2;
       break;
     case 'wait':

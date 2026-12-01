@@ -9,7 +9,7 @@ import type { TvState } from '../../../../shared/presentation';
 import type { WorldAssets } from '../assets';
 import type { Camera } from '../camera';
 import { BUILDING_H, COL_W, CORE_COLS, CORRIDOR_Y } from '../constants';
-import { FLOOR_MATRIX, WALL_H, fromIso, isoBounds, isoSort, isoX, isoY, type Box, type IsoRect, type Sortable } from '../iso';
+import { FLOOR_MATRIX, WALL_H, fromIso, isoBounds, isoSort, isoX, isoY, type Box, type IsoRect, type Sortable, seatBias } from '../iso';
 import { layoutExterior, slotShell, type ExteriorLayout, type SlotShell } from '../layout/exterior';
 import { SEAT_FOOT_DY } from '../layout/builder';
 import { slotAt } from '../layout/geometry';
@@ -648,7 +648,7 @@ export class Renderer {
       }
       // sentado: a caixa é a do assento, entre a base (atrás) e o encosto/porta (na frente)
       const seat = ch.seated ? this.seatBox(ch, x, y) : null;
-      push(K.Char, seat ?? { x0: x - CHAR_R, y0: y - CHAR_R, x1: x + CHAR_R, y1: y + CHAR_R }, rect, ch, null, 0.5);
+      push(K.Char, seat ?? { x0: x - CHAR_R, y0: y - CHAR_R, x1: x + CHAR_R, y1: y + CHAR_R }, rect, ch, null, seat ? seatBias(seat, x, y) : 0.5);
     }
     for (const prop of this.exterior.props) {
       if (this.layered.has(prop)) continue;
