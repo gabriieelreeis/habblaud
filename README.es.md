@@ -409,6 +409,9 @@ OpenCode y el protocolo de Habblaud World siguen siendo los mismos.
     `npm run habbo:assets` (descarga las piezas originales, ~71 MB, en `~/.habblaud`) y luego `npm run docker:up`: los
     avatares se montan en tu equipo, sin pedir nada a Habbo. Sin las piezas, el muñeco propio sigue. Las piezas y el
     catálogo son de Habbo: uso personal.
+  - **Furnis de Habbo:** ejecuta `npm run habbo:furni` (~0,4 MB) antes de `npm run docker:up` y la mayoría de los
+    muebles pasa a ser furni de Habbo; las pantallas de las mesas y los objetos animados siguen funcionando. Sin los
+    archivos, quedan los muebles propios.
 - **Modelo, esfuerzo y envío inmediato:** el panel muestra y cambia el modelo y el esfuerzo de cada sesión; el cuadro
   de mensajes ofrece **Enviar ahora** en Claude Code, y vuelve a la cola si esa versión no admite el campo.
 

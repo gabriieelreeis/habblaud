@@ -298,6 +298,27 @@ que rolam, campos com 16 px para o Safari não dar zoom). Pelo acesso remoto, a 
 em toda sessão com login, menos com `HABBLAUD_REMOTE_ALLOW=none` (`server/http/remote.ts`; `GET /api/access` informa a
 página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais novo.
 
+### Mobis do Habbo
+
+`npm run habbo:furni` baixa para `~/.habblaud/habbo-furni` (fora do repositório) só os mobis de
+`client/src/art/furni/habbo-furni-map.ts` (cerca de 0,4 MB); o servidor entrega a pasta em `/habbo-furni/` e o
+`npm run docker:up` a monta somente para leitura (`HABBLAUD_HABBO_FURNI_DIR`).
+
+- **Mesmo chão:** cada mobi ocupa o footprint do móvel que substitui; caminhos, lugares e interações não mudam.
+- **Desenho:** `habbo-furni-compose.ts` monta as camadas do .swf (sombra, cor, luz) e reduz à metade, porque o cenário
+  parado é desenhado em 1x; o resultado é um sprite comum, sem mudança no renderer. Nos assentos, as camadas com
+  `z > 0` são a frente, desenhada por cima de quem senta.
+- **Lado:** as cadeiras de escritório olham para o lado do tipo; os outros assentos, para o da variante.
+- **Funções:** na mesa, o monitor, o teclado e a tela viva continuam os nossos sobre o tampo do mobi; a luminária
+  ganha o ponto de luz no topo. Seguem com o desenho próprio: cafeteira, TV, quadro, relógio, fliperama,
+  pingue-pongue, cabine, elevador e os itens de parede (têm estado, animação ou tela), além de pufe, micro-ondas e
+  divisória (sem mobi do mesmo tamanho).
+- **Abertura:** `main.ts` carrega os mobis antes de criar o escritório (no máximo 4 s). O que faltar fica com o
+  desenho próprio, sem erro.
+
+Para trocar um mobi, mude o mapa e rode `npm run habbo:furni`; confira os assentos nas quatro direções. Para voltar ao
+desenho próprio, apague `~/.habblaud/habbo-furni` e rode `npm run docker:up`.
+
 ### Sprites prontos antes de aparecer
 
 Gerar um sprite de personagem leva ~1,7 ms no navegador. O que fazia quadros lentos de 6 a 37 ms era ler o canvas

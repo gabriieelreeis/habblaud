@@ -393,6 +393,8 @@ and the Habblaud World protocol stay the same.
     `npm run habbo:assets` (downloads the original pieces, ~71 MB, into `~/.habblaud`), then `npm run docker:up`:
     avatars are assembled on your computer, with no requests to Habbo. Without the pieces the built-in figure stays.
     Pieces and catalogue belong to Habbo: personal use.
+  - **Habbo furni:** run `npm run habbo:furni` (~0.4 MB) before `npm run docker:up` and most office furniture uses Habbo
+    furni; desk screens and animated items keep working. Without the files the built-in furniture stays.
 - **Model, effort and immediate messages:** the drawer shows and switches each session's model and effort; the message
   box offers **Send now** on Claude Code, falling back to the queue when that Claude version doesn't support it.
 
