@@ -190,6 +190,10 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Visuais perdidos depois de reiniciar o computador:** o Claude Code retomado começa com um id de sessão
+  provisório; o escritório sorteava um personagem para ele e, na troca para o id de verdade, gravava o sorteio por
+  cima do nome e do visual salvos. Agora a sessão volta como foi salva, um nome ocupado por um instante não apaga o
+  guardado e dois registros da mesma sessão (um que sobrou de antes do desligamento) não viram dois personagens.
 - **Mensagens pelo celular depois de acordar:** se a primeira leitura das permissões falhava (a página aberta enquanto
   o Tailscale ou a rede ainda subia), a caixa de mensagem ficava presa em "abra o Habblaud por http://localhost" até
   recarregar na mão. Agora as permissões são relidas a cada conexão, a primeira inclusive, e quando o app volta à tela.
