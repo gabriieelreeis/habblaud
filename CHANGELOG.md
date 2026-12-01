@@ -50,8 +50,10 @@ do meio (0.**3**.0).
     `npm run habbo:assets` (cerca de 71 MB, fora do repositório): carregam em um ou dois segundos ao abrir o
     escritório, funcionam sem internet e nada é pedido ao Habbo. Sem as peças baixadas, vale o desenho próprio. No
     Docker, rode o `docker:up` depois de baixar.
-  - Só há parado, sentado e andando: as outras poses (digitar, dormir, comemorar) aparecem como uma dessas. A figura
-    não vale para o avatar pequeno nem para o Habblaud World.
+  - O avatar do Habbo faz todos os movimentos do escritório (digitar, dormir, beber, ler, acenar, conversar, rir,
+    comemorar na festa, pingue-pongue, videogame, jokenpô, se arrumar, ficar chateado), com os mesmos objetos na mão e
+    as fantasias de época. As fotos pequenas (lista, gaveta e atividade) também passam a ser o avatar escolhido. A
+    figura não vale para o Habblaud World.
 - **Modelo e esforço na gaveta do agente:** a seção **Modelo e esforço** mostra o modelo da última resposta (e o
   escolhido para as próximas) e o esforço atual de cada sessão, com a origem quando não é certeza: confirmado pelo
   `/effort` desta abertura, aberta com `--effort` ou padrão do `settings.json` (provável). Dá para trocar os dois por

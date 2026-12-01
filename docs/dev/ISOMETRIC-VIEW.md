@@ -258,22 +258,33 @@ reserva sem conexão. O editor não mostra mais as abas das peças desenhadas (o
   (`h_`, 64 x 110), a única que corpo, cabeça, cabelo, calça e sapato têm. A ordem das camadas não é publicada: foi
   escrita à mão e conferida contra o serviço de imagens oficial (`size=m`, 4 figuras): em pé e andando 93 a 96% dos
   pixels iguais, sentado 85 a 90% (linhas de 1 px e algumas mangas sobrepostas).
-- **No escritório** (`art/avatar/habbo.ts`): a primeira vez que uma figura aparece, os 44 quadros dela são montados
-  de uma vez (4 funcionários: tudo pronto 1,7 s depois de abrir a página, lendo ~2,4 MB de peças). Até lá, ou sem as
-  peças baixadas, fica o desenho próprio; o que falha só é tentado de novo depois de 60 s. Cache de 2000 quadros.
-  `habboActionOf`: sentado, digitando, dormindo e esperando viram `sit`; andando e correndo, `wlk`; o resto, `std`.
-  Direções de tela: `s` = 3, `se` = 2, `e` = 1, `ne` = 0, `n` = 7, `nw` = 6, `w` = 5, `sw` = 4; sentado, só as
-  diagonais.
+- **No escritório** (`art/avatar/habbo.ts`): a primeira vez que uma figura aparece, parado, andando e sentado nas 8
+  direções (64 quadros) são montados de uma vez, soltando a vez entre uma direção e outra (11 figuras, 704 quadros:
+  0,9 s, com três engasgos de até 0,27 s nesse intervalo); as outras poses são montadas quando aparecem. Até lá, ou
+  sem as peças baixadas, fica o desenho próprio; o que falha só é tentado de novo depois de 60 s. Cache de 6000
+  quadros. Sentado, só as diagonais. Direções de tela: `s` = 3, `se` = 2, `e` = 1, `ne` = 0, `n` = 7, `nw` = 6,
+  `w` = 5, `sw` = 4.
+- **As 20 poses** (`art/avatar/habbo-poses.ts`, puro): `habboRecipe` monta cada quadro com o corpo parado, sentado ou
+  andando e, por cima, os movimentos das peças: braço levantado (`wav`), carregando (`crr`), bebendo (`drk`), beijo
+  (`blw`), boca falando (`spk`), expressões e olhos fechados, mais pequenos deslocamentos (pulo, digitação,
+  cochilo). O braço direito levantado, que o Habbo não tem, é o espelho do esquerdo. Para mudar uma animação, é aí.
+  Acenar, beber, carregar e as expressões foram conferidos contra o serviço oficial (90 a 97% dos pixels em 5
+  direções); a combinação de cada pose é nossa.
+- **Objetos e fantasias** (`habbo-overlay.ts`): raquete, controle, pipoca, notebook, livro, celular, papéis, caixa,
+  copos, batom, pente, jokenpô e o gorro de Natal e as outras fantasias são os desenhos próprios (`renderHeld` e
+  `renderCostume` em `render.ts`), em dobro, presos ao centro da mão ou da cabeça que a montagem devolve.
+- **Fotos pequenas** (`ui/avatar.ts` + `habboBust`): lista, gaveta, atividade e balões da interface mostram cabeça e
+  ombros do avatar montado; até ficar pronta (ou sem as peças), vale o busto próprio.
 - **Tamanho:** o sprite sai com `Sprite.scale = 0,5` (um pixel dele vale meio pixel de mundo; com zoom 2 ou mais os
   detalhes aparecem inteiros). Âncoras no quadro: pés em (32, 104), quadril sentado em (32, 100). Em pé o avatar tem
   43 a 44 px; o boneco próprio, 50 (medidos com contorno e sombra).
 - **Editor:** a prévia usa os mesmos quadros; as miniaturas são montadas no navegador quando chegam perto da área
   visível da grade (~0,1 s por aba).
 
-Limitações: só parado, sentado e andando (4 quadros), então as outras poses viram parado ou sentado; as fantasias de
-época e o item na mão não aparecem no avatar do Habbo; a figura vale só no escritório (o avatar pequeno da lista e o
-Habblaud World seguem com o desenho próprio, e nada novo sobe no pacote do World). A arte, as peças e o catálogo
-pertencem ao Habbo: uso local, sem envio ao projeto oficial.
+Limitações: não há desenho oficial de dança nem de pingue-pongue nas peças de roupa, então a comemoração da festa e o
+jogo são combinações dos movimentos acima; sentado, o Habbo só olha para as diagonais; o Habblaud World segue com o
+desenho próprio, e nada novo sobe no pacote do World. A arte, as peças e o catálogo pertencem ao Habbo: uso local, sem
+envio ao projeto oficial.
 
 Para remover: reverta o merge desta função e apague `~/.habblaud/habbo-assets`.
 
