@@ -13,16 +13,19 @@ export interface EditGate {
   terminal: boolean;
   /** A página foi aberta por localhost/127.x (o servidor recusa o resto). */
   local: boolean;
+  /** O servidor disse que esta página pode editar (inclui o celular pelo acesso remoto). */
+  character?: boolean;
   replaying: boolean;
   mock: boolean;
 }
 
 /**
  * O lápis "Editar personagem" aparece? Só para o principal real, ao vivo, que não está saindo (offline: o servidor
- * responderia 404) e com acesso local (a trava do terminal).
+ * responderia 404) e com acesso liberado pelo servidor ou, num servidor antigo, acesso local (a trava do terminal).
  */
 export function canEditCharacter(a: Pick<AgentInfo, 'id' | 'kind' | 'status'>, g: EditGate): boolean {
-  return a.kind === 'main' && a.status !== 'offline' && g.live && g.terminal && g.local && !g.replaying && !g.mock && !isDemoId(a.id);
+  const allowed = g.character ?? (g.terminal && g.local);
+  return a.kind === 'main' && a.status !== 'offline' && g.live && allowed && !g.replaying && !g.mock && !isDemoId(a.id);
 }
 
 /** Peças que diferem da aparência sorteada pela seed (o que vai em `parts`), na ordem de PART_KEYS. */

@@ -4011,4 +4011,6 @@ export const EN: Readonly<Record<string, string>> = {
   "Escolha uma peça para usar o visual do Habbo.": "Pick a piece to use the Habbo look.",
   "Cor {0}": "Color {0}",
   "Peças do Habbo: monta {0} em {1}, somente leitura.": "Habbo pieces: mounts {0} at {1}, read-only.",
+  "Editar visual": "Edit look",
+  "Voltar": "Back",
 };

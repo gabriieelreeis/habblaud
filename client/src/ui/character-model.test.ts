@@ -17,6 +17,14 @@ describe('canEditCharacter', () => {
     for (const k of ['replaying', 'mock'] as const) expect(canEditCharacter(MAIN, { ...OPEN, [k]: true })).toBe(false);
   });
 
+  it('pelo celular vale o que o servidor disser, mesmo sem acesso local', () => {
+    const phone = { ...OPEN, terminal: false, local: false };
+    expect(canEditCharacter(MAIN, { ...phone, character: true })).toBe(true);
+    expect(canEditCharacter(MAIN, { ...phone, character: false })).toBe(false);
+    expect(canEditCharacter(MAIN, { ...OPEN, character: false })).toBe(false);
+    expect(canEditCharacter(MAIN, phone)).toBe(false);
+  });
+
   it('quem está saindo (offline, nos 20 s de graça) não ganha o lápis; os outros status, sim', () => {
     expect(canEditCharacter({ ...MAIN, status: 'offline' }, OPEN)).toBe(false);
     for (const status of ['idle', 'waiting', 'shell'] as const) expect(canEditCharacter({ ...MAIN, status }, OPEN), status).toBe(true);

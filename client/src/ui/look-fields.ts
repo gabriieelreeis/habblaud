@@ -444,7 +444,7 @@ export class LookFields {
           this.thumbs.delete(entry.target as HTMLElement);
         }
       },
-      { root: this.grid, rootMargin: '120px' },
+      { rootMargin: '160px' },
     );
     for (const box of this.thumbs.keys()) this.observer.observe(box);
   }

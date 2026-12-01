@@ -288,6 +288,16 @@ envio ao projeto oficial.
 
 Para remover: reverta o merge desta função e apague `~/.habblaud/habbo-assets`.
 
+### Editor no celular
+
+Com até 600 px de largura, o painel do agente mostra o botão **Editar visual** (o lápis some) e o editor sai do painel
+para a raiz da interface (`CharacterEditor.enterScreen`; dentro do painel, que desliza, nada fica fixo na tela): cabeçalho
+com **Voltar**, prévia sempre à vista, o resto rolando e **Salvar**/**Cancelar** no rodapé, com a área segura do iPhone.
+É o mesmo `LookFields` do computador; o que muda é o CSS de `.ui-char--screen` (alvos de 44 px, abas e cores em faixas
+que rolam, campos com 16 px para o Safari não dar zoom). Pelo acesso remoto, a edição depende de `character`, que vale
+em toda sessão com login, menos com `HABBLAUD_REMOTE_ALLOW=none` (`server/http/remote.ts`; `GET /api/access` informa a
+página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais novo.
+
 ### Sprites prontos antes de aparecer
 
 Gerar um sprite de personagem leva ~1,7 ms no navegador. O que fazia quadros lentos de 6 a 37 ms era ler o canvas
