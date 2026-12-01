@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tempDir } from '../test/fixtures';
-import { HABBO_ASSETS_ROUTE, createHabboAssetsHandler } from './habbo-assets';
+import { HABBO_ASSETS_ROUTE, HABBO_FURNI_ROUTE, createHabboAssetsHandler } from './habbo-assets';
 
 describe('peças do Habbo', () => {
   const tmp = tempDir();
@@ -43,5 +43,14 @@ describe('peças do Habbo', () => {
       expect((await fetch(base + name)).status, name).toBe(404);
     }
     expect((await fetch(`${base}hh_test.swf`, { method: 'POST' })).status).toBe(404);
+  });
+
+  it('os mobis saem da própria pasta, no próprio caminho', async () => {
+    const serve = createHabboAssetsHandler(dir, HABBO_FURNI_ROUTE);
+    const furni = http.createServer((req, res) => serve(req, res, new URL(req.url ?? '/', 'http://localhost').pathname));
+    await new Promise<void>((done) => furni.listen(0, '127.0.0.1', done));
+    const res = await fetch(`http://127.0.0.1:${(furni.address() as AddressInfo).port}${HABBO_FURNI_ROUTE}hh_test.swf`);
+    expect(await res.text()).toBe('swf');
+    furni.close();
   });
 });

@@ -21,4 +21,11 @@ if (vv) {
 const locale = getLocale();
 const load = LOADERS[locale];
 const dictionary = load ? load().then((d) => registerDictionary(locale, d)).catch(() => undefined) : Promise.resolve();
-void dictionary.then(() => import('./app')).then((app) => app.start());
+// o cenário parado é desenhado uma vez: os mobis do Habbo precisam estar prontos antes (são arquivos locais; sem eles,
+// ou se demorarem, o escritório abre com o desenho próprio)
+const furni = (): Promise<unknown> =>
+  Promise.race([import('./art/furni/habbo-furni').then((m) => m.preloadHabboFurni()), new Promise((done) => setTimeout(done, 4_000))]).catch(() => {});
+
+void dictionary
+  .then(() => Promise.all([import('./app'), furni()]))
+  .then(([app]) => app.start());

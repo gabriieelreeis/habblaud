@@ -52,6 +52,8 @@ export interface ServerConfig {
   presentations?: { dir: string; hostDir: string };
   /** Pasta das peças do Habbo baixadas (`npm run habbo:assets`); sem ela, os avatares usam o desenho próprio. */
   habboAssetsDir: string;
+  /** Pasta dos mobis do Habbo baixados (`npm run habbo:furni`); sem ela, os móveis usam o desenho próprio. */
+  habboFurniDir: string;
   /**
    * Imagens nas mensagens (server/messages/images.ts): `dir` = onde o servidor grava (no Docker, a montagem gravável
    * só desta pasta); `hostDir` = a mesma pasta no computador do usuário (vai no texto da mensagem). Padrão
@@ -282,6 +284,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     timeline: !env.HABBLAUD_TIMELINE?.trim() || isTruthy(env.HABBLAUD_TIMELINE),
     presentations: presentationsConfig(env, home, inDocker),
     habboAssetsDir: resolve(env.HABBLAUD_HABBO_ASSETS_DIR?.trim() || (inDocker ? '/habbo-assets' : join(home, '.habblaud', 'habbo-assets'))),
+    habboFurniDir: resolve(env.HABBLAUD_HABBO_FURNI_DIR?.trim() || (inDocker ? '/habbo-furni' : join(home, '.habblaud', 'habbo-furni'))),
     messageImages: messageImagesConfig(env, home, inDocker),
     rootDir,
     version: pkg.version,

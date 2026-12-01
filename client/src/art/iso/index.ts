@@ -112,6 +112,12 @@ function mirror(f: BufFurniture): BufFurniture {
   return { base: flip(f.base), front: f.front ? flip(f.front) : undefined };
 }
 
+/** O que fica em cima da mesa (a tela continua sendo a nossa, viva), sem a mesa. */
+export function renderDeskTop(kind: 'desk' | 'desk_back', variant?: string, state?: number, seed?: number): BufFurniture {
+  const n = normalizeFurniture(kind, variant, state, seed);
+  return kind === 'desk' ? O.desk(n.variant, n.vseed, false) : O.deskBack(n.variant, n.vseed, false);
+}
+
 /**
  * Móvel de chão isométrico (âncora no canto de trás do footprint). Itens de parede não passam por aqui. `facing` (para
  * onde a frente aponta, no plano do mundo) vale para os móveis encostados na parede: 'down' é o desenho de sempre,

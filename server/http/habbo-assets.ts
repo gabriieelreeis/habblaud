@@ -9,9 +9,12 @@ export const HABBO_ASSETS_ROUTE = '/habbo-assets/';
 const NAME = /^[\w-]+\.(swf|xml)$/;
 const MIME: Record<string, string> = { swf: 'application/octet-stream', xml: 'application/xml; charset=utf-8' };
 
-export function createHabboAssetsHandler(dir: string): (req: IncomingMessage, res: ServerResponse, pathname: string) => void {
+/** Os mobis do escritório (`npm run habbo:furni`). */
+export const HABBO_FURNI_ROUTE = '/habbo-furni/';
+
+export function createHabboAssetsHandler(dir: string, route: string = HABBO_ASSETS_ROUTE): (req: IncomingMessage, res: ServerResponse, pathname: string) => void {
   return (req, res, pathname) => {
-    const name = pathname.slice(HABBO_ASSETS_ROUTE.length);
+    const name = pathname.slice(route.length);
     const kind = NAME.exec(name)?.[1];
     const path = join(dir, name);
     let st;

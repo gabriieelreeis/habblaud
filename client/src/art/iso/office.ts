@@ -75,10 +75,10 @@ function papers(s: Iso, x: number, y: number, n: number): void {
   for (let i = 0; i < n; i++) s.box(x + i, y - i, DESK_Z + i * 0.5, x + 6 + i, y + 5 - i, DESK_Z + i * 0.5 + 0.5, { top: i % 2 ? '#f4f4ef' : '#ffffff', south: '#d6d6d0', east: '#c9c9c3' });
 }
 
-export function desk(variant: string | undefined, seed: number): BufFurniture {
+export function desk(variant: string | undefined, seed: number, body = true): BufFurniture {
   const m = deskMats(variant);
   const s = new Iso(2, 1, 44);
-  deskBody(s, m);
+  if (body) deskBody(s, m);
   const r = rngOf(seed, 3);
   const dual = seed % 3 === 1;
   if (dual) {
@@ -91,10 +91,10 @@ export function desk(variant: string | undefined, seed: number): BufFurniture {
   return { base: s.finish() };
 }
 
-export function deskBack(variant: string | undefined, seed: number): BufFurniture {
+export function deskBack(variant: string | undefined, seed: number, body = true): BufFurniture {
   const m = deskMats(variant);
   const s = new Iso(2, 1, 44);
-  deskBody(s, m);
+  if (body) deskBody(s, m);
   monitorBack(s, 9, 23, 9);
   keyboard(s, 11, 4);
   if (seed % 2 === 0) papers(s, 24, 5, 2);

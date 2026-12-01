@@ -40,6 +40,12 @@ do meio (0.**3**.0).
 
 ### Adicionado
 
+- **Escritório com mobis do Habbo:** cadeiras, poltronas, sofás, bancos, mesas, estantes, plantas, luminária e os
+  móveis da copa, da recepção e do banheiro usam mobis do Habbo, nos mesmos lugares. A tela de cada mesa continua
+  mostrando o trabalho do agente, e o que tem animação ou função própria (TV, quadro, relógio, cafeteira, fliperama,
+  pingue-pongue, cabines, elevador e itens de parede) segue como antes. Rode `npm run habbo:furni` (cerca de 0,4 MB,
+  guardados fora do projeto) e depois `npm run docker:up`; sem os arquivos, valem os móveis desenhados. A arte é do
+  Habbo: uso pessoal.
 - **Personagens com as peças do Habbo:** o editor de personagem monta o visual como no Habbo: **Masculino** ou
   **Feminino**, abas de rosto e pele, cabelo, chapéu, enfeites, óculos, jaqueta, camisa, estampa, cinto, calça, sapato e
   os demais acessórios, com a miniatura de cada peça (inclusive as HC) e uma ou duas cores. O personagem no escritório
