@@ -12577,3 +12577,196 @@ html.is-replay #world {
     width: min(280px, calc(100vw - 16px));
   }
 }
+
+/* ------------------------------------------------------------------ editor de visual no celular (tela própria)
+   O painel do editor vai para a raiz da interface (character-editor.ts): cabeçalho, prévia fixa, o que rola e o
+   rodapé com Salvar e Cancelar. Alvos de toque de 44 px. */
+.ui-char__body {
+  display: contents;
+}
+
+.ui-char__header,
+.ui-char-open {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .ui-char-open {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 10px;
+  }
+
+  .ui-char-open[hidden] {
+    display: none;
+  }
+
+  .ui-agent-view .ui-char-edit {
+    display: none;
+  }
+}
+
+#ui > .ui-char.ui-char--screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #14181f;
+  pointer-events: auto;
+}
+
+#ui > .ui-char.ui-char--screen[hidden] {
+  display: none;
+}
+
+.ui-char--screen .ui-char__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--ui-line-strong);
+}
+
+.ui-char--screen .ui-char__header h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.ui-char--screen .ui-char__back {
+  min-height: 44px;
+  min-width: 88px;
+}
+
+.ui-char--screen > .ui-look__stage {
+  flex: none;
+  flex-direction: row;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ui-line-strong);
+}
+
+.ui-char--screen .ui-look__canvas {
+  height: min(24vh, 186px);
+  width: auto;
+}
+
+.ui-char--screen .ui-look__turn,
+.ui-char--screen .ui-look__random {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.ui-char--screen .ui-look__random {
+  align-self: center;
+}
+
+.ui-char--screen .ui-char__body {
+  flex: 1 1 auto;
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) 16px max(12px, env(safe-area-inset-left, 0px));
+}
+
+/* 16 px: abaixo disso o Safari dá zoom na página ao focar um campo */
+.ui-char--screen .ui-char__name,
+.ui-char--screen .ui-look__figure-input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.ui-char--screen .ui-char__chip {
+  flex: 1 1 0;
+  height: 44px;
+  font-size: 14px;
+}
+
+.ui-char--screen .ui-look__tabs {
+  position: sticky;
+  top: -10px;
+  z-index: 3;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-top: 10px;
+  padding: 6px 0;
+  background: #14181f;
+}
+
+.ui-char--screen .ui-look__tab {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.ui-char--screen .ui-look__colors--habbo {
+  flex-wrap: nowrap;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 6px;
+  padding: 4px 3px 8px;
+}
+
+.ui-char--screen .ui-look__swatch {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.ui-char--screen .ui-look__grid.ui-look__grid--habbo {
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  grid-auto-rows: 72px;
+  max-height: none;
+  overflow: visible;
+}
+
+.ui-char--screen .ui-look__opt.ui-look__piece {
+  height: 72px;
+}
+
+.ui-char--screen .ui-look__habbo > summary,
+.ui-char--screen .ui-look__figure-actions .ui-link-btn {
+  min-height: 44px;
+  line-height: 44px;
+}
+
+.ui-char--screen .ui-look__figure .ui-btn {
+  min-height: 44px;
+}
+
+.ui-char--screen .ui-char__actions {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--ui-line-strong);
+  background: #14181f;
+}
+
+.ui-char--screen .ui-char__actions .ui-btn {
+  flex: 1 1 0;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.ui-char--screen .ui-char__reset {
+  flex: none;
+  order: -1;
+  min-height: 44px;
+  max-width: 96px;
+  font-size: 12px;
+  white-space: normal;
+}
