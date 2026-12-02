@@ -88,6 +88,9 @@ O cenário é pintado uma vez só, na abertura, e nunca é redesenhado por causa
   3. o recorte entra por cima com `source-atop`, só onde ela tem pixel, e o resultado vai para o quadro.
   O recorte fica em cache enquanto o retângulo e os pedaços da frente não mudam; o desenho da entidade, enquanto a
   assinatura dela (sprite, posição, anel, transparência), os pedaços da frente e a câmera não mudam.
+   O retângulo do recorte vem da mesma arte que é pintada: `wallOverlaySprite` (`iso-area.ts`) devolve a arte alta do
+   elevador, não a arte pequena da parede. Antes, a caixa pequena cortava a moldura e o painel do alto da porta da
+   esquerda quando havia algo na frente.
 - Resultado: o quadro é igual ao cenário vazio em todo pixel em que a entidade não pinta. Atrás de um móvel alto some
   só a parte coberta; na frente, a pessoa aparece inteira; atrás de vidro (garrafão do bebedouro, divisória de
   vidro), ela aparece através dele e o vidro não muda quando ela passa (antes, devolver o recorte inteiro misturava o

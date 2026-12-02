@@ -203,9 +203,16 @@ export function buildIsoArea(art: ArtModule, layout: AreaLayout, floorSrc: HTMLC
   return { floor: pf.c, fx: pf.x, fy: pf.y, walls, overlays, planes };
 }
 
+/** Sprite que de fato é pintado na overlay: o elevador alto, não a arte pequena da parede. */
+export function wallOverlaySprite(art: ArtModule, w: WallVis): Sprite | null {
+  return (w.kind === 'elevator' ? art.isoWallSprite?.(w.kind, w.variant, 0, w.seed) : null)
+    ?? wallSprites(art, w.kind, w.variant, 0, w.seed)?.base
+    ?? null;
+}
+
 /** Item animado de parede: âncora no plano isométrico e caixa no chão (para a ordem de desenho). */
 function overlayFor(art: ArtModule, w: WallVis, plane: Plane, on: 'face' | 'low'): WallOverlay {
-  const s = wallSprites(art, w.kind, w.variant, 0, w.seed)?.base;
+  const s = wallOverlaySprite(art, w);
   const half = s ? s.canvas.width / 2 : TILE;
   const box: Box =
     on === 'face'
