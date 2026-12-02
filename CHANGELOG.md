@@ -205,6 +205,10 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Topo do elevador cortado:** um dos dois elevadores da recepção aparecia só com as folhas cinzas, sem a moldura e o
+  painel do alto. A camada recortava a entidade pela caixa da arte pequena da parede, mas pintava a arte alta do
+  elevador; quando havia algo na frente, o que ficava fora da caixa era descartado. A caixa agora usa a mesma arte que
+  é pintada.
 - **Editar o visual pelo celular:** o acesso remoto não permitia editar personagens (o lápis ficava escondido e o
   servidor recusava a gravação). Agora a edição vale em qualquer sessão remota com login, menos com `none` em
   `HABBLAUD_REMOTE_ALLOW`. No celular, **Editar visual** abre uma tela cheia própria, com a prévia sempre à vista,
