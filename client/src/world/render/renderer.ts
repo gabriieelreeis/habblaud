@@ -910,10 +910,11 @@ export class Renderer {
     const cw = s.canvas.width + 2 * M;
     const ch = s.canvas.height + 2 * M;
     let cache = this.overlayCache.get(o);
-    if (!cache || cache.c.width !== cw || cache.c.height !== ch) {
+    // o item é pintado com RASTER amostras por pixel de mundo: a inclinação na parede e o texto saem mais finos
+    if (!cache || cache.c.width !== cw * RASTER || cache.c.height !== ch * RASTER) {
       const c = document.createElement('canvas');
-      c.width = cw;
-      c.height = ch;
+      c.width = cw * RASTER;
+      c.height = ch * RASTER;
       cache = { c, ctx: c.getContext('2d')!, key: '', at: -1e9 };
       this.overlayCache.set(o, cache);
     }
@@ -925,8 +926,9 @@ export class Renderer {
       cache.at = now;
       const sc = cache.ctx;
       sc.setTransform(1, 0, 0, 1, 0, 0);
-      sc.clearRect(0, 0, cw, ch);
+      sc.clearRect(0, 0, cw * RASTER, ch * RASTER);
       sc.imageSmoothingEnabled = false;
+      sc.setTransform(RASTER, 0, 0, RASTER, 0, 0);
       sc.translate(M, M);
       if (w.kind === 'window') this.paintWindow(sc, s, hour, now, w.seed);
       else this.paintWallItem(sc, vis, w, s, now);
@@ -943,7 +945,7 @@ export class Renderer {
         const b = s.opaque ?? opaqueBounds(s.canvas);
         ctx.translate(Math.round(o.ax - (b.x + b.w / 2) - M), Math.round(o.ay - (b.y + b.h) - M));
       }
-      ctx.drawImage(c, 0, 0);
+      ctx.drawImage(c, 0, 0, cw, ch);
       ctx.restore();
     };
     return { paint, sig: `${cache.key}|${cache.at}|${alpha.toFixed(2)}` };
