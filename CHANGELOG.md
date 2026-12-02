@@ -53,6 +53,11 @@ do meio (0.**3**.0).
   completo no lounge, o Mordomo na recepção e a Chocomaster na copa. Quem divide um sofá não encobre mais o colega do
   lado errado, e a raquete de pingue-pongue fica na mão, não no rosto. Rode `npm run habbo:furni` de novo antes do
   `npm run docker:up`.
+- **Escritório em alta resolução:** os mobis do Habbo entram no tamanho nativo (64 px), sem serrilhado, e a arte própria
+  (paredes, pisos, móveis, TV, quadro, relógio) é desenhada com o dobro de amostras: arestas finas e contornos de 1
+  pixel, como no Habbo. O zoom só para onde a imagem fica nítida (2, 4 e 6 em telas comuns). Custa cerca de 140 MB a mais
+  de memória no escritório com 5 salas; em escritórios enormes a resolução cai sozinha. `?raster=1` volta ao desenho
+  anterior.
 - **Escritório com mobis do Habbo:** cadeiras, poltronas, sofás, bancos, mesas, estantes, plantas, luminária e os
   móveis da copa, da recepção e do banheiro usam mobis do Habbo, nos mesmos lugares. A tela de cada mesa continua
   mostrando o trabalho do agente, e o que tem animação ou função própria (TV, quadro, relógio, cafeteira, fliperama,
