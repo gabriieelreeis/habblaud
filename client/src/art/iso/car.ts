@@ -19,7 +19,7 @@ const GLASS = tone('#7fb4dc', 0.08);
 /** `dir` 1 = para leste (frente na face leste), -1 = para oeste (face leste mostra a traseira). */
 export function renderIsoCar(variant: number, dir: 1 | -1): BufSprite {
   const [body, dark, light] = CAR_COLORS[((variant % CAR_COLORS.length) + CAR_COLORS.length) % CAR_COLORS.length];
-  const s = new Iso(2, 1, 30);
+  const s = new Iso(2, 1, 30, 6, 1);
   s.shadow(1, 1, 31, 15, 0.26, 2);
 
   const X0 = 1;

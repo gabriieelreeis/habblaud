@@ -1386,8 +1386,11 @@ export class Renderer {
     if (alpha < 1) ctx.globalAlpha = alpha;
     const rise = p.kind === PieceKind.Wall || p.kind === PieceKind.Low ? Math.round((1 - alpha) * 10) : 0;
     const k = p.scale ?? 1;
-    const dw = p.sw * k;
-    const dh = p.sh * k;
+    // sx, sy: px da arte; sw, sh: px de mundo
+    const dw = p.sw;
+    const dh = p.sh;
+    const srcW = p.sw / k;
+    const srcH = p.sh / k;
     if (scale !== 1 && p.f) {
       const ax = isoX(p.box.x0 + (p.box.x1 - p.box.x0) / 2, p.box.y1);
       const ay = isoY(p.box.x0 + (p.box.x1 - p.box.x0) / 2, p.box.y1);
@@ -1395,9 +1398,9 @@ export class Renderer {
       ctx.translate(ax, ay);
       ctx.scale(scale, scale);
       ctx.translate(-ax, -ay);
-      ctx.drawImage(p.src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy, dw, dh);
+      ctx.drawImage(p.src, p.sx, p.sy, srcW, srcH, p.dx, p.dy, dw, dh);
       ctx.restore();
-    } else ctx.drawImage(p.src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy + rise, dw, dh);
+    } else ctx.drawImage(p.src, p.sx, p.sy, srcW, srcH, p.dx, p.dy + rise, dw, dh);
     ctx.globalAlpha = 1;
   }
 

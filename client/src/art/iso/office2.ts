@@ -433,9 +433,9 @@ function floorLamp(): BufFurniture {
   const sh = ramp('#f2e3b6', 0.06);
   s.cyl(8, 8, 4.6, 37, 46, sh, (u, v) => (u * u + v * v < 0.5 ? '#fff6d0' : sh.hi));
   s.px(8, 8, 36.5, '#fff6d0');
-  const gx = Math.floor(s.sx(8, 8)) - 4;
-  const gy = Math.floor(s.sy(8, 8, 46)) - 1;
-  s.rects.glow = { x: gx, y: gy, w: 8, h: 8 };
+  const gx = Math.floor(s.sx(8, 8)) - 4 * s.res;
+  const gy = Math.floor(s.sy(8, 8, 46)) - s.res;
+  s.rects.glow = { x: gx, y: gy, w: 8 * s.res, h: 8 * s.res };
   return { base: s.finish() };
 }
 

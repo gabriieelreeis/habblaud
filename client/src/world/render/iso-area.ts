@@ -1,6 +1,6 @@
 // Visuais isométricos de uma área: piso projetado, paredes fatiadas por tile (com os itens fixos já pintados) e
 // os itens de parede animados, cada um com a caixa do chão usada na ordem de desenho (../iso.ts).
-import { TILE, type ArtModule, type FurnitureKind, type Sprite } from '../../art/api';
+import { TILE, type ArtModule, type FurnitureKind, type Sprite, RASTER } from '../../art/api';
 import { layerResolution } from './compose';
 import { FLOOR_MATRIX, LOW_WALL_H, WALL_H, WALL_T, isoBounds, isoX, isoY, wallSlices, type Box, type IsoRect, type Sortable } from '../iso';
 import type { AreaLayout } from '../layout/types';
@@ -106,15 +106,18 @@ interface Plane {
 
 /** Fatias de 1 tile de um sprite de parede, cada uma com a sua caixa no chão. */
 function slices(sp: Sprite, src: CanvasImageSource, plane: Plane, thick: number, kind: PieceKind, areaId: string, bias = 0): Piece[] {
-  return wallSlices(sp.ax, sp.ay, sp.canvas.width, sp.canvas.height, plane, thick, TILE).map((q) => ({
+  // a parede em alta resolução tem menos de 1 px de mundo por pixel: as fatias saem em px de mundo e o recorte, em px da arte
+  const k = sp.scale ?? 1;
+  return wallSlices(sp.ax * k, sp.ay * k, sp.canvas.width * k, sp.canvas.height * k, plane, thick, TILE, RASTER).map((q) => ({
     kind,
     src,
-    sx: q.sx0,
+    sx: q.sx0 / k,
     sy: 0,
     sw: q.sx1 - q.sx0,
-    sh: sp.canvas.height,
+    sh: sp.canvas.height * k,
     dx: q.dx,
     dy: q.dy,
+    ...(k !== 1 ? { scale: k } : {}),
     box: q.box,
     rect: q.rect,
     bias,
@@ -138,10 +141,13 @@ function own(art: ArtModule, sp: Sprite): [HTMLCanvasElement, CanvasRenderingCon
 
 /** Desenha um item fixo (quadro, pôster, prateleira) inclinado no canvas de uma parede voltada para o sul. */
 function bakeItem(ctx: CanvasRenderingContext2D, wallSp: Sprite, plane: Plane, item: WallVis, s: Sprite, thick: number): void {
-  const X = wallSp.ax + item.cx - plane.a0 - thick;
-  const Y = wallSp.ay + (item.cx - plane.a0 + thick) / 2 - wallLift(item.kind);
+  // o canvas da parede pode ter mais de 1 pixel por pixel de mundo: a inclinação é calculada em px de mundo e depois ampliada
+  const kw = wallSp.scale ?? 1;
+  const X = wallSp.ax * kw + item.cx - plane.a0 - thick;
+  const Y = wallSp.ay * kw + (item.cx - plane.a0 + thick) / 2 - wallLift(item.kind);
+  const m = shearMatrix(X, Y, s);
   ctx.save();
-  ctx.setTransform(...shearMatrix(X, Y, s));
+  ctx.setTransform(m[0] / kw, m[1] / kw, m[2] / kw, m[3] / kw, m[4] / kw, m[5] / kw);
   ctx.drawImage(s.canvas, 0, 0);
   ctx.restore();
 }

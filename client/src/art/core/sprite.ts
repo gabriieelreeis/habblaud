@@ -10,6 +10,8 @@ export interface BufSprite {
   ax: number;
   ay: number;
   rects?: Rects;
+  /** Pixels de mundo por pixel do buffer; 1 se ausente (arte em alta resolução tem menos de 1). */
+  scale?: number;
 }
 
 export interface BufFurniture {
