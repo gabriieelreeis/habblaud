@@ -143,11 +143,14 @@ function own(art: ArtModule, sp: Sprite): [HTMLCanvasElement, CanvasRenderingCon
 function bakeItem(ctx: CanvasRenderingContext2D, wallSp: Sprite, plane: Plane, item: WallVis, s: Sprite, thick: number): void {
   // o canvas da parede pode ter mais de 1 pixel por pixel de mundo: a inclinação é calculada em px de mundo e depois ampliada
   const kw = wallSp.scale ?? 1;
+  const ks = s.scale ?? 1;
   const X = wallSp.ax * kw + item.cx - plane.a0 - thick;
   const Y = wallSp.ay * kw + (item.cx - plane.a0 + thick) / 2 - wallLift(item.kind);
-  const m = shearMatrix(X, Y, s);
+  const m = shearMatrix(X, Y, { ax: s.ax * ks, ay: s.ay * ks });
   ctx.save();
   ctx.setTransform(m[0] / kw, m[1] / kw, m[2] / kw, m[3] / kw, m[4] / kw, m[5] / kw);
+  // o desenho do item pode ter menos de 1 px de mundo por pixel
+  ctx.scale(ks, ks);
   ctx.drawImage(s.canvas, 0, 0);
   ctx.restore();
 }
@@ -226,7 +229,8 @@ export function wallOverlaySprite(art: ArtModule, w: WallVis): Sprite | null {
 /** Item animado de parede: âncora no plano isométrico e caixa no chão (para a ordem de desenho). */
 function overlayFor(art: ArtModule, w: WallVis, plane: Plane, on: 'face' | 'low'): WallOverlay {
   const s = wallOverlaySprite(art, w);
-  const half = s ? s.canvas.width / 2 : TILE;
+  const k = s?.scale ?? 1;
+  const half = s ? (s.canvas.width * k) / 2 : TILE;
   const box: Box =
     on === 'face'
       ? { x0: w.cx - half, y0: plane.at - WALL_T, x1: w.cx + half, y1: plane.at }
@@ -234,10 +238,10 @@ function overlayFor(art: ArtModule, w: WallVis, plane: Plane, on: 'face' | 'low'
   const lift = on === 'face' ? wallLift(w.kind) : LOW_WALL_H;
   const ax = isoX(w.cx, on === 'face' ? plane.at : plane.at - 2);
   const ay = isoY(w.cx, on === 'face' ? plane.at : plane.at - 2, lift);
-  const sw = s ? s.canvas.width : 2 * TILE;
-  const sh = s ? s.canvas.height : 2 * TILE;
-  const sax = s ? s.ax : TILE;
-  const say = s ? s.ay : 2 * TILE;
+  const sw = s ? s.canvas.width * k : 2 * TILE;
+  const sh = s ? s.canvas.height * k : 2 * TILE;
+  const sax = s ? s.ax * k : TILE;
+  const say = s ? s.ay * k : 2 * TILE;
   const skew = on === 'face' ? 0.5 : 0;
   const rect: IsoRect = { x: ax - sax, y: ay - say - skew * sax, w: sw, h: sh + skew * sw };
   // na parede do fundo, o item fica sempre à frente das fatias da própria parede

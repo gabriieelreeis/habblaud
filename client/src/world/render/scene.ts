@@ -124,13 +124,14 @@ export function opaqueBounds(c: HTMLCanvasElement): { x: number; y: number; w: n
 
 /** Posição de desenho de um item de parede (canto superior esquerdo, px de mundo). */
 export function wallItemOrigin(w: WallVis, s: Sprite): { x: number; y: number } {
+  const k = s.scale ?? 1;
   if (w.on === 'south') {
     // sobre a mureta: centraliza o conteúdo opaco pouco abaixo do topo da parede sul
     const b = opaqueBounds(s.canvas);
     const top = w.baseY - TILE;
-    return { x: Math.round(w.cx - (b.x + b.w / 2)), y: Math.round(top + 9 - (b.y + b.h / 2)) };
+    return { x: Math.round(w.cx - (b.x + b.w / 2) * k), y: Math.round(top + 9 - (b.y + b.h / 2) * k) };
   }
-  return { x: Math.round(w.cx - s.ax), y: Math.round(w.baseY - s.ay) };
+  return { x: Math.round(w.cx - s.ax * k), y: Math.round(w.baseY - s.ay * k) };
 }
 
 export function wallSprites(art: ArtModule, kind: FurnitureKind, variant: string | undefined, state: number, seed: number): FurnitureSprites | null {

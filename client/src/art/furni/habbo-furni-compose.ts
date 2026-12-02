@@ -240,3 +240,43 @@ export function halveFrame(pixels: Pixels, ax: number, ay: number): { ax: number
   }
   return { ax: (ax + padX) / 2, ay: (ay + padY) / 2, pixels: { width, height, rgba } };
 }
+
+/**
+ * Um item de parede do Habbo já vem em perspectiva: a base dele sobe 1 px a cada 2 colunas. Isto devolve a vista de frente
+ * (a base fica reta, o ponto de apoio no meio dela), que o jogo inclina de novo na parede, como faz com os outros itens.
+ * Só o miolo visível é guardado.
+ */
+export function unshearWall(pixels: Pixels, ax: number, ay: number): { ax: number; ay: number; pixels: Pixels } | null {
+  let x0 = pixels.width;
+  let x1 = -1;
+  let y0 = pixels.height;
+  let y1 = -1;
+  for (let y = 0; y < pixels.height; y++) {
+    for (let x = 0; x < pixels.width; x++) {
+      if (pixels.rgba[(y * pixels.width + x) * 4 + 3] <= 16) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return null;
+  const width = x1 - x0 + 1;
+  const lift = (width - 1) >> 1;
+  const height = y1 - y0 + 1 + lift;
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let x = 0; x < width; x++) {
+    // a coluna x sobe x/2 px: a base, que subia para a direita, fica reta
+    const up = (x >> 1);
+    for (let y = y0; y <= y1; y++) {
+      const to = ((y - y0 + lift - up) * width + x) * 4;
+      const from = (y * pixels.width + x + x0) * 4;
+      for (let c = 0; c < 4; c++) rgba[to + c] = pixels.rgba[from + c];
+    }
+  }
+  // base reta: a linha mais baixa de qualquer coluna
+  let bottom = 0;
+  for (let y = height - 1; y >= 0 && !bottom; y--) for (let x = 0; x < width; x++) if (rgba[(y * width + x) * 4 + 3] > 16) bottom = y + 1;
+  // as linhas abaixo da base ficaram vazias
+  return { ax: width >> 1, ay: bottom, pixels: { width, height: bottom, rgba: rgba.slice(0, width * bottom * 4) } };
+}

@@ -4,8 +4,9 @@
 import type { Dir, FurnitureKind } from '../api';
 import { FURNITURE } from '../api';
 import { decodeBitmap, parseSwf } from '../avatar/habbo-compose';
-import { availableDirection, composeFurni, furniPieces, parseFurni, type FurniSpec, type Pixels } from './habbo-furni-compose';
+import { availableDirection, composeFurni, furniPieces, parseFurni, unshearWall, type FurniSpec, type Pixels } from './habbo-furni-compose';
 import { furniChoice, usedFurni } from './habbo-furni-map';
+import { wallChoice } from './habbo-wall-map';
 
 const BASE = '/habbo-furni/';
 /** O ponto de apoio do mobi fica no centro do primeiro tile: esta distância (px de mundo) abaixo do canto de trás. */
@@ -116,6 +117,19 @@ export function furniImages(kind: FurnitureKind, variant: string | undefined, fa
   const rects = choice.rects ? Object.fromEntries(Object.entries(choice.rects).map(([name, r]) => [name, { ...r, x: first.anchor.x + r.x, y: first.anchor.y + r.y }])) : undefined;
   const base = above.length ? stackImages([first.base, ...above.map((p) => p.base)]) : first.base;
   return { base, front: first.front, ...(rects ? { rects } : {}) };
+}
+
+/** O item de parede do Habbo de frente (px nativos): âncora no meio da base e as áreas de conteúdo vivo. */
+export function wallImage(kind: FurnitureKind, variant: string | undefined, source: ReadonlyMap<string, LoadedFurni> = loaded): (FurniLayerImage & { rects?: Record<string, { x: number; y: number; w: number; h: number }> }) | null {
+  const choice = wallChoice(kind, variant);
+  const furni = choice && source.get(choice.name);
+  if (!choice || !furni) return null;
+  // direção 4: o item na parede do fundo, que corre da esquerda para a direita
+  const direction = availableDirection(furni.spec, furni.name, 4);
+  const frame = composeFurni(furniPieces(furni.spec, furni.name, direction).filter((p) => !p.shadow), (s) => furni.bitmaps.get(s) ?? null, false);
+  const flat = frame && unshearWall(frame.base, frame.ax, frame.ay);
+  if (!flat) return null;
+  return { ax: flat.ax, ay: flat.ay, pixels: flat.pixels, scale: FURNI_SCALE, ...(choice.rects ? { rects: { ...choice.rects } } : {}) };
 }
 
 /** Junta desenhos pelas âncoras, o primeiro embaixo. */

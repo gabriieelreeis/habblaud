@@ -2,6 +2,7 @@
 // caminhos, lugares de sentar e interações não mudam. O que não está aqui segue com o desenho próprio: o que tem função
 // que o mobi não faria (itens de parede).
 import type { FurnitureKind } from '../api';
+import { usedWall } from './habbo-wall-map';
 
 export interface HabboFurniChoice {
   name: string;
@@ -96,5 +97,5 @@ export function furniChoice(kind: FurnitureKind, variant: string | undefined): H
 
 /** Todos os mobis usados, sem repetição (o que `npm run habbo:furni` baixa e o escritório carrega ao abrir). */
 export function usedFurni(): string[] {
-  return [...new Set(Object.values(HABBO_FURNI).flatMap((c) => (isSingle(c) ? [c] : Object.values(c)).flatMap(namesOf)))].sort();
+  return [...new Set([...Object.values(HABBO_FURNI).flatMap((c) => (isSingle(c) ? [c] : Object.values(c)).flatMap(namesOf)), ...usedWall()])].sort();
 }

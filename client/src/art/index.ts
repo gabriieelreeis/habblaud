@@ -6,6 +6,7 @@
 import { LOOK_KEYS, partsKey, type AgentParts, type AppearanceParts, type LookParts } from '../../../shared/appearance';
 import { hash32 } from '../../../shared/hash';
 import {
+  FURNITURE,
   RASTER,
   TILE,
   type Appearance,
@@ -37,7 +38,7 @@ import { renderIcon } from './icons';
 import { renderIsoFurniture } from './iso/index';
 import { setIsoResolution } from './iso/kit';
 import { renderIsoWall, renderLowWall } from './iso/walls';
-import { FURNI_SCALE, furniImages, type FurniLayerImage } from './furni/habbo-furni';
+import { FURNI_SCALE, furniImages, wallImage, type FurniLayerImage } from './furni/habbo-furni';
 import { renderDeskTop } from './iso/index';
 import { renderIsoCar } from './iso/car';
 import { isoSeatPlacement } from './iso/seats';
@@ -203,6 +204,13 @@ export function furnitureSprites(kind: FurnitureKind, variant?: string, state?: 
   const n = normalizeFurniture(kind, variant, state, opts.seed);
   const key = `${kind}|${n.variant ?? '-'}|${n.state}|${n.vseed}`;
   return furnCache.get(key, () => {
+    // item de parede do Habbo: de frente, na escala dos mobis; o jogo o inclina na parede
+    const wall = FURNITURE[kind].mount === 'wall' ? wallImage(kind, n.variant) : null;
+    if (wall) {
+      const base = layerSprite(wall);
+      if (wall.rects) base.rects = wall.rects;
+      return { base };
+    }
     const f = renderFurniture(kind, n.variant, n.state, n.vseed);
     return { base: toSprite(f.base, true), front: f.front ? toSprite(f.front, true) : undefined };
   });
