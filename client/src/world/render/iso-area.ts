@@ -28,6 +28,8 @@ export interface Piece extends Sortable {
   /** Canto superior esquerdo no plano isométrico. */
   dx: number;
   dy: number;
+  /** Pixels de mundo por pixel do desenho (mobis do Habbo em resolução cheia). */
+  scale?: number;
   areaId: string | null;
   f?: FurnVis;
 }

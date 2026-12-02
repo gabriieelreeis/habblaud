@@ -691,7 +691,10 @@ export class Lighting {
   private lampHead(f: FurnVis): { x: number; y: number } {
     const s = furnitureSprites(this.art, f)?.base;
     const r = s?.rects?.glow;
-    if (s && r) return { x: f.ax - s.ax + r.x + r.w / 2, y: f.ay - s.ay + r.y + r.h / 2 };
+    if (s && r) {
+      const k = s.scale ?? 1;
+      return { x: f.ax - s.ax * k + (r.x + r.w / 2) * k, y: f.ay - s.ay * k + (r.y + r.h / 2) * k };
+    }
     return { x: f.ax, y: f.ay - 33 };
   }
 

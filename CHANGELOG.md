@@ -12,6 +12,10 @@ do meio (0.**3**.0).
 
 ### Alterado
 
+- **Mobis do Habbo em resolução cheia:** os móveis passam a usar a arte de 64 px baixada do Habbo sem redução prévia; o
+  sprite ocupa o mesmo chão (meio pixel de mundo por pixel da arte), então mesas, cadeiras e sofás mantêm o lugar e a
+  profundidade de antes. Com zoom 2 os detalhes aparecem na tela como no Habbo; antes a arte era reduzida para 32 px e
+  perdia contorno e brilho. As telas das mesas e a luz da luminária acompanham a escala nova.
 - **READMEs dos quatro idiomas:** a instalação agora clona o fork `gabriieelreeis/habblaud` e usa a branch
   `reiscorp/local`, a versão do escritório. Cada README ganhou uma seção com as mudanças do fork (visão isométrica,
   cenário em camadas, personagens novos, editor de visual, modelo/esforço e Enviar agora) e o editor de personagem foi

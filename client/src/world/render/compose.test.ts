@@ -105,6 +105,14 @@ describe('camada com dono por pixel', () => {
     expect(c.rgba[2]).toBeGreaterThan(0);
   });
 
+  it('reduz a arte cheia do mobi para meio pixel de mundo', () => {
+    const src = { data: new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255]), w: 2, h: 2 };
+    const item: LayerItem = { box: { x0: 0, y0: 0, x1: 1, y1: 1 }, rect: { x: 0, y: 0, w: 1, h: 1 }, px: src, sx: 0, sy: 0, sw: 1, sh: 1, dx: 0, dy: 0, scale: 0.5 };
+    const c = composeLayer([item])!;
+    expect([c.w, c.h]).toEqual([1, 1]);
+    expect([...c.rgba.slice(0, 4)]).toEqual([255, 255, 0, 255]);
+  });
+
   it('recorte da frente: a cor da camada só onde o dono está marcado', () => {
     const red = { data: new Uint8ClampedArray([255, 0, 0, 255, 255, 0, 0, 255]), w: 2, h: 1 };
     const blue = { data: new Uint8ClampedArray([0, 0, 255, 255]), w: 1, h: 1 };

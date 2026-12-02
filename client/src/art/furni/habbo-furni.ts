@@ -4,7 +4,7 @@
 import type { Dir, FurnitureKind } from '../api';
 import { FURNITURE } from '../api';
 import { decodeBitmap, parseSwf } from '../avatar/habbo-compose';
-import { availableDirection, composeFurni, furniPieces, halveFrame, parseFurni, type FurniSpec, type Pixels } from './habbo-furni-compose';
+import { availableDirection, composeFurni, furniPieces, parseFurni, type FurniSpec, type Pixels } from './habbo-furni-compose';
 import { furniChoice, usedFurni } from './habbo-furni-map';
 
 const BASE = '/habbo-furni/';
@@ -67,7 +67,12 @@ export interface FurniLayerImage {
   ax: number;
   ay: number;
   pixels: Pixels;
+  /** Pixels de mundo por pixel da arte (o mobi do Habbo vem no dobro do tamanho do chão). */
+  scale?: number;
 }
+
+/** A arte dos mobis é 64 px; cada pixel dela vale meio pixel de mundo no escritório. */
+export const FURNI_SCALE = 0.5;
 
 export interface FurniImages {
   base: FurniLayerImage;
@@ -89,8 +94,8 @@ function assemble(furni: LoadedFurni, wanted: number, splitFront: boolean, lift:
   const frame = composeFurni(furniPieces(furni.spec, furni.name, direction), (s) => furni.bitmaps.get(s) ?? null, splitFront, tiles);
   if (!frame) return null;
   const place = (pixels: Pixels): FurniLayerImage => {
-    const small = halveFrame(pixels, frame.ax, frame.ay);
-    return { ax: small.ax, ay: small.ay - ORIGIN_DOWN + lift, pixels: small.pixels };
+    const down = 1 / FURNI_SCALE;
+    return { ax: frame.ax, ay: frame.ay - ORIGIN_DOWN * down + lift * down, pixels, scale: FURNI_SCALE };
   };
   return { base: place(frame.base), front: frame.front && place(frame.front) };
 }
@@ -130,5 +135,5 @@ export function stackImages(images: readonly FurniLayerImage[]): FurniLayerImage
       }
     }
   }
-  return { ax, ay, pixels: { width, height, rgba } };
+  return { ax, ay, pixels: { width, height, rgba }, scale: images[0].scale };
 }

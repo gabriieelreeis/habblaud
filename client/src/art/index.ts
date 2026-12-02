@@ -35,7 +35,7 @@ import { normalizeFurniture, renderFurniture } from './furniture/index';
 import { renderIcon } from './icons';
 import { renderIsoFurniture } from './iso/index';
 import { renderIsoWall, renderLowWall } from './iso/walls';
-import { furniImages, type FurniLayerImage } from './furni/habbo-furni';
+import { FURNI_SCALE, furniImages, type FurniLayerImage } from './furni/habbo-furni';
 import { renderDeskTop } from './iso/index';
 import { renderIsoCar } from './iso/car';
 import { isoSeatPlacement } from './iso/seats';
@@ -215,7 +215,23 @@ function layerSprite(image: FurniLayerImage): Sprite {
   canvas.width = pixels.width;
   canvas.height = pixels.height;
   canvas.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(pixels.rgba), pixels.width, pixels.height), 0, 0);
-  return { canvas, ax: image.ax, ay: image.ay };
+  return { canvas, ax: image.ax, ay: image.ay, scale: image.scale };
+}
+
+/** Expressa um sprite na escala dos mobis do Habbo, para poder empilhá-los pela mesma âncora. */
+function atScale(s: Sprite, scale: number): Sprite {
+  const k = (s.scale ?? 1) / scale;
+  if (k === 1) return s;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(s.canvas.width * k);
+  canvas.height = Math.round(s.canvas.height * k);
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(s.canvas, 0, 0, canvas.width, canvas.height);
+  const rects = Object.fromEntries(
+    Object.entries(s.rects ?? {}).map(([name, r]) => [name, { ...r!, x: Math.round(r!.x * k), y: Math.round(r!.y * k), w: Math.round(r!.w * k), h: Math.round(r!.h * k) }]),
+  );
+  return { canvas, ax: Math.round(s.ax * k), ay: Math.round(s.ay * k), rects, scale };
 }
 
 /** Junta dois sprites pelas âncoras; os retângulos (as telas) vêm do de cima. */
@@ -229,7 +245,7 @@ function stack(under: Sprite, over: Sprite): Sprite {
   ctx?.drawImage(under.canvas, ax - under.ax, ay - under.ay);
   ctx?.drawImage(over.canvas, ax - over.ax, ay - over.ay);
   const rects = Object.fromEntries(Object.entries(over.rects ?? {}).map(([name, r]) => [name, { ...r!, x: r!.x + ax - over.ax, y: r!.y + ay - over.ay }]));
-  return { canvas, ax, ay, rects };
+  return { canvas, ax, ay, rects, scale: under.scale ?? over.scale };
 }
 
 /** A luz da luminária fica no topo do desenho (a cúpula). */
@@ -246,7 +262,7 @@ function habboFurniture(kind: FurnitureKind, variant: string | undefined, state:
   const images = furniImages(kind, variant, facing);
   if (!images) return null;
   let base = layerSprite(images.base);
-  if (kind === 'desk' || kind === 'desk_back') base = stack(base, toSprite(renderDeskTop(kind, variant, state, seed).base));
+  if (kind === 'desk' || kind === 'desk_back') base = stack(base, atScale(toSprite(renderDeskTop(kind, variant, state, seed).base), FURNI_SCALE));
   if (kind === 'floor_lamp') base.rects = { glow: lampGlow(images.base) };
   return { base, front: images.front && layerSprite(images.front) };
 }
