@@ -167,13 +167,14 @@ export interface WallSlice {
  * Corta o sprite de uma parede (âncora ax, ay no canto de trás do footprint dela; cw x ch px) em fatias de 1 tile, cada
  * uma com a sua caixa no chão, para a ordem de desenho. Coordenadas do canto arredondadas para px inteiros.
  */
-export function wallSlices(ax: number, ay: number, cw: number, ch: number, plane: WallPlane, thick: number, tile = 16): WallSlice[] {
+export function wallSlices(ax: number, ay: number, cw: number, ch: number, plane: WallPlane, thick: number, tile = 16, grain = 1): WallSlice[] {
   const out: WallSlice[] = [];
   const south = plane.facing === 'south';
   const bx = south ? plane.a0 : plane.at - thick;
   const by = south ? plane.at - thick : plane.a0;
-  const ox = Math.round(isoX(bx, by) - ax);
-  const oy = Math.round(isoY(bx, by) - ay);
+  // o canto cai numa grade de 1/grain de pixel de mundo (a arte em alta resolução tem meio pixel de precisão)
+  const ox = Math.round((isoX(bx, by) - ax) * grain) / grain;
+  const oy = Math.round((isoY(bx, by) - ay) * grain) / grain;
   const len = plane.a1 - plane.a0;
   const n = Math.max(1, Math.ceil(len / tile - 1e-6));
   for (let k = 0; k < n; k++) {

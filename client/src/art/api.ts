@@ -26,6 +26,18 @@ import type { AppearanceParts, LookParts } from '../../../shared/appearance';
 
 export const TILE = 16;
 
+/**
+ * Amostras por pixel de mundo da camada estática e da arte própria. Com 2, um tile tem 64 px de largura, o tamanho dos
+ * mobis do Habbo, que entram sem ser reduzidos.
+ */
+export const RASTER = rasterFromQuery(typeof location === 'undefined' ? '' : location.search);
+
+/** `?raster=1` volta à resolução antiga (para comparar e para telas fracas). */
+export function rasterFromQuery(search: string): number {
+  const n = Number(new URLSearchParams(search).get('raster'));
+  return n === 1 || n === 2 || n === 3 || n === 4 ? n : 2;
+}
+
 export type Dir = 'down' | 'up' | 'left' | 'right';
 
 /**

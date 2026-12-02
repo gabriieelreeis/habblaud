@@ -3,6 +3,7 @@
 // mexe (personagens, telas, itens de parede animados) é desenhado por cima, com os pixels escondidos onde o dono do
 // cenário naquele ponto fica na frente dele. O cenário em si nunca é redesenhado: fora do que a entidade pinta, o
 // quadro é idêntico ao cenário sem ninguém. Testado em compose.test.ts.
+import { RASTER } from '../constants';
 import { drawsBefore, type IsoRect, type Sortable } from '../iso';
 
 /** Pixels RGBA (alfa não pré-multiplicado), como os de ImageData e PixelBuf. */
@@ -25,12 +26,27 @@ export interface LayerItem extends Sortable {
   scale?: number;
 }
 
+/** Amostras por pixel de mundo: a camada tem `res` x `res` pixels para cada pixel de mundo. */
+export type Resolution = { res: number };
+
+/** Pixels que um canvas pode ter com folga em todos os navegadores (o Safari do iPhone para em ~16,7 milhões). */
+export const MAX_LAYER_PIXELS = 16_000_000;
+
+/** A resolução da camada: a pedida, ou a maior que cabe no limite de pixels (escritórios muito grandes). */
+export function layerResolution(w: number, h: number, wanted = RASTER): number {
+  let res = wanted;
+  while (res > 1 && w * res * h * res > MAX_LAYER_PIXELS) res--;
+  return res;
+}
+
 /** A camada pintada: retângulo no plano isométrico, cor e dono de cada pixel (índice do item + 1; 0 = chão). */
 export interface Composite {
+  /** Canto e tamanho em pixels de mundo; `rgba` e `ids` têm `res` amostras por pixel de mundo, em cada eixo. */
   x: number;
   y: number;
   w: number;
   h: number;
+  res: number;
   rgba: Uint8ClampedArray;
   ids: Uint16Array;
 }
@@ -58,24 +74,29 @@ export function layerBounds(items: readonly LayerItem[]): IsoRect | null {
  * Pinta os itens, já na ordem de desenho (de trás para a frente), num buffer novo e grava o dono de cada pixel: o último
  * item com alfa ≥ OWNER_ALPHA ali. Mistura "source-over" com alfa não pré-multiplicado, como o canvas.
  */
-export function composeLayer(order: readonly LayerItem[], bounds = layerBounds(order)): Composite | null {
+export function composeLayer(order: readonly LayerItem[], bounds = layerBounds(order), res = 1): Composite | null {
   if (!bounds || order.length > 65534) return null;
-  const { x: bx, y: by, w: W, h: H } = bounds;
+  const { x: bx, y: by } = bounds;
+  const W = bounds.w * res;
+  const H = bounds.h * res;
   const rgba = new Uint8ClampedArray(W * H * 4);
   const ids = new Uint16Array(W * H);
   for (let n = 0; n < order.length; n++) {
     const it = order[n];
     const src = it.px.data;
     const sw = it.px.w;
-    const ox = Math.round(it.dx) - bx;
-    const oy = Math.round(it.dy) - by;
+    const ox = Math.round(it.dx * res) - bx * res;
+    const oy = Math.round(it.dy * res) - by * res;
     const id = n + 1;
-    const k = it.scale ?? 1;
-    for (let j = 0; j < it.sh; j++) {
+    // pixels da camada por pixel da arte
+    const k = (it.scale ?? 1) * res;
+    const rows = Math.round(it.sh * res);
+    const cols = Math.round(it.sw * res);
+    for (let j = 0; j < rows; j++) {
       const ty = oy + j;
       const syy = it.sy + Math.min(it.px.h - 1, Math.floor((j + 0.5) / k));
       if (ty < 0 || ty >= H || syy < 0 || syy >= it.px.h) continue;
-      for (let i = 0; i < it.sw; i++) {
+      for (let i = 0; i < cols; i++) {
         const tx = ox + i;
         const sxx = it.sx + Math.min(sw - 1, Math.floor((i + 0.5) / k));
         if (tx < 0 || tx >= W || sxx < 0 || sxx >= sw) continue;
@@ -102,7 +123,7 @@ export function composeLayer(order: readonly LayerItem[], bounds = layerBounds(o
       }
     }
   }
-  return { x: bx, y: by, w: W, h: H, rgba, ids };
+  return { x: bx, y: by, w: bounds.w, h: bounds.h, res, rgba, ids };
 }
 
 /** Lado (px) das células da grade de busca dos itens. */
@@ -180,26 +201,32 @@ export function maskBehind(rgba: Uint8ClampedArray, w: number, h: number, ex: nu
 }
 
 /**
- * Os pixels da camada, num retângulo (x, y, w, h) do plano isométrico, cujo dono está marcado em `flags` (o cenário que
- * fica na frente de uma entidade); o resto, transparente. Sai da memória, sem ler pixels de volta da placa de vídeo.
+ * Os pixels da camada, num retângulo (x, y, w, h) do plano isométrico em pixels de mundo, cujo dono está marcado em
+ * `flags` (o cenário que fica na frente de uma entidade); o resto, transparente. O recorte tem `res` amostras por pixel
+ * de mundo, como a camada. Sai da memória, sem ler pixels de volta da placa de vídeo.
  */
-export function frontPixels(x: number, y: number, w: number, h: number, layer: Pick<Composite, 'x' | 'y' | 'w' | 'h' | 'ids' | 'rgba'>, flags: Uint8Array, out?: Uint8ClampedArray): Uint8ClampedArray {
-  const n = w * h * 4;
+export function frontPixels(x: number, y: number, w: number, h: number, layer: Pick<Composite, 'x' | 'y' | 'w' | 'h' | 'res' | 'ids' | 'rgba'>, flags: Uint8Array, out?: Uint8ClampedArray): Uint8ClampedArray {
+  const r = layer.res;
+  const pw = w * r;
+  const ph = h * r;
+  const n = pw * ph * 4;
   const m = out && out.length === n ? out : new Uint8ClampedArray(n);
   m.fill(0);
-  const ox = x - layer.x;
-  const oy = y - layer.y;
-  for (let j = 0; j < h; j++) {
+  const lw = layer.w * r;
+  const lh = layer.h * r;
+  const ox = (x - layer.x) * r;
+  const oy = (y - layer.y) * r;
+  for (let j = 0; j < ph; j++) {
     const ly = oy + j;
-    if (ly < 0 || ly >= layer.h) continue;
-    const row = ly * layer.w;
-    for (let i = 0; i < w; i++) {
+    if (ly < 0 || ly >= lh) continue;
+    const row = ly * lw;
+    for (let i = 0; i < pw; i++) {
       const lx = ox + i;
-      if (lx < 0 || lx >= layer.w) continue;
+      if (lx < 0 || lx >= lw) continue;
       const id = layer.ids[row + lx];
       if (!id || !flags[id - 1]) continue;
       const d = (row + lx) * 4;
-      const k = (j * w + i) * 4;
+      const k = (j * pw + i) * 4;
       m[k] = layer.rgba[d];
       m[k + 1] = layer.rgba[d + 1];
       m[k + 2] = layer.rgba[d + 2];

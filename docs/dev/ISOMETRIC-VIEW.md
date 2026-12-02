@@ -338,6 +338,32 @@ página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais
 Para trocar um mobi, mude o mapa e rode `npm run habbo:furni`; confira os assentos nas quatro direções. Para voltar ao
 desenho próprio, apague `~/.habblaud/habbo-furni` e rode `npm run docker:up`.
 
+### Resolução da arte (RASTER)
+
+O mundo continua em 16 px por tile; o que mudou foi quantas amostras cada pixel de mundo tem no desenho. `RASTER`
+(`art/api.ts`, 2 por padrão, `?raster=1` volta ao antigo) vale para:
+
+- **Camada estática** (`world/render/compose.ts`): paredes, móveis e props são pintados em `res` x `res` amostras por
+  pixel de mundo, com o dono de cada amostra e os recortes de oclusão na mesma grade. Os mobis do Habbo (64 px) entram 1:1,
+  sem reduzir antes da câmera. Se a camada passar de 16 milhões de pixels (limite de canvas do iPhone), `layerResolution`
+  baixa a resolução só dela.
+- **Arte própria** (`art/iso/kit.ts`): `Iso` rasteriza com `res` amostras; as arestas 2:1 e o contorno ficam de 1 pixel
+  da grade fina. `px`/`line`/`blob` e os padrões (tijolo, madeira) continuam do tamanho de um pixel de mundo, para a
+  forma não mudar. O sprite sai com `scale` (px de mundo por pixel da arte); quem lê sprites de móvel ou parede precisa
+  usá-lo (`Piece.scale`, `wallSlices` com `grain`, `bakeItem`). Retângulos de tela (`rects`) saem em px da arte.
+- **Pisos e chão externo** (`projectFloor`): projetados na mesma resolução.
+- **Itens de parede animados** (`prepOverlay`): o canvas do item é pintado com `RASTER` amostras (texto e ponteiros
+  ficam nítidos) e só então inclinado na parede.
+- **Zoom**: `Camera.levels()` só pousa onde cada amostra cobre pixels inteiros do dispositivo (zoom x dpr múltiplo de
+  `RASTER`); abaixo disso a camada é reduzida suavizada (`blit`).
+- **Custo medido** (escritório real, 5 salas, dpr 1): camada 1742x833 → 3484x1666 amostras; pintura dos pedaços ~134 →
+  ~215 ms; memória do navegador ~177 → ~314 MB; 60 quadros por segundo nos dois. `habblaud:layer` em
+  `performance.getEntriesByName` mostra tamanho e tempo.
+- **Ficaram em 1x** (desenhados como entidades ou por outro caminho): carros, personagens (já 64x110 nativos), telas dos
+  monitores e arte de fora do prédio (árvores, grama).
+
+Para reverter só a arte própria: `setIsoResolution(1)` em `art/index.ts`; só a camada: `?raster=1`.
+
 ### Sprites prontos antes de aparecer
 
 Gerar um sprite de personagem leva ~1,7 ms no navegador. O que fazia quadros lentos de 6 a 37 ms era ler o canvas

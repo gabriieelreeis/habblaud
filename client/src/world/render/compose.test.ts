@@ -13,7 +13,7 @@ import { furnitureFacing } from '../layout/facing';
 import { layoutProjectRoom } from '../layout/room';
 import type { AreaLayout } from '../layout/types';
 import { roomTheme } from '../../art/theme';
-import { atopFront, blendOnto, buildGrid, composeLayer, frontPixels, markFront, maskBehind, type Composite, type LayerItem } from './compose';
+import { atopFront, blendOnto, buildGrid, composeLayer, frontPixels, layerResolution, markFront, maskBehind, MAX_LAYER_PIXELS, type Composite, type LayerItem } from './compose';
 import { wallPlan } from './wall-plan';
 
 const px = (s: BufSprite) => ({ data: s.buf.data, w: s.buf.w, h: s.buf.h });
@@ -216,5 +216,36 @@ describe('camada com dono por pixel', () => {
       if (behind.front > 0 && by(behind) > 0) tested++;
     }
     expect(tested).toBeGreaterThan(2);
+  });
+});
+
+describe('camada com mais de uma amostra por pixel de mundo', () => {
+  const art = (w: number, h: number) => ({ data: Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (i % 4 === 3 ? 255 : (i >> 2) % 251)), w, h });
+  const item = (over: Partial<LayerItem>): LayerItem => ({ box: { x0: 0, y0: 0, x1: 2, y1: 2 }, rect: { x: 0, y: 0, w: 2, h: 2 }, px: art(2, 2), sx: 0, sy: 0, sw: 2, sh: 2, dx: 0, dy: 0, ...over });
+
+  it('arte de 1 px de mundo por pixel vira blocos de res x res; a de meio px entra 1:1', () => {
+    const coarse = composeLayer([item({})], undefined, 2)!;
+    expect([coarse.w, coarse.h, coarse.res]).toEqual([2, 2, 2]);
+    const at = (c: Composite, x: number, y: number) => c.rgba[(y * c.w * c.res + x) * 4];
+    expect([at(coarse, 0, 0), at(coarse, 1, 1), at(coarse, 2, 0)]).toEqual([0, 0, 1]);
+    const native = composeLayer([item({ px: art(4, 4), sw: 2, sh: 2, scale: 0.5 })], undefined, 2)!;
+    const reference = art(4, 4).data;
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) expect(at(native, x, y)).toBe(reference[(y * 4 + x) * 4]);
+  });
+
+  it('o dono de cada amostra e o recorte da frente seguem a resolução', () => {
+    const layer = composeLayer([item({})], undefined, 2)!;
+    expect(layer.ids.length).toBe(16);
+    const patch = frontPixels(0, 0, 2, 2, layer, Uint8Array.of(1));
+    expect(patch.length).toBe(4 * 4 * 4);
+    expect(patch[3]).toBe(255);
+  });
+
+  it('com pouca memória, a resolução cai até caber', () => {
+    expect(layerResolution(100, 100)).toBe(2);
+    expect(layerResolution(1742, 833)).toBe(2);
+    expect(layerResolution(3000, 1500)).toBe(1);
+    expect(layerResolution(6000, 3000)).toBe(1);
+    expect(layerResolution(2000, 1500, 4) ** 2 * 2000 * 1500).toBeLessThanOrEqual(MAX_LAYER_PIXELS);
   });
 });

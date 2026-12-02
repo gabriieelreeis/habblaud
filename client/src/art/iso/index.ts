@@ -110,7 +110,7 @@ function mirror(f: BufFurniture): BufFurniture {
   const flip = (sp: BufSprite): BufSprite => {
     const rects: Rects = {};
     for (const [k, r] of Object.entries(sp.rects ?? {})) if (r) (rects as Record<string, Rect>)[k] = { ...r, x: sp.buf.w - r.x - r.w, y: r.y + (r.skew ?? 0) * r.w, skew: r.skew !== undefined ? -r.skew : undefined };
-    return { buf: sp.buf.flipped(), ax: sp.buf.w - sp.ax, ay: sp.ay, rects };
+    return { buf: sp.buf.flipped(), ax: sp.buf.w - sp.ax, ay: sp.ay, rects, scale: sp.scale };
   };
   return { base: flip(f.base), front: f.front ? flip(f.front) : undefined };
 }

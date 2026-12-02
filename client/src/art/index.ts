@@ -6,6 +6,7 @@
 import { LOOK_KEYS, partsKey, type AgentParts, type AppearanceParts, type LookParts } from '../../../shared/appearance';
 import { hash32 } from '../../../shared/hash';
 import {
+  RASTER,
   TILE,
   type Appearance,
   type ArtModule,
@@ -34,6 +35,7 @@ import { drawBoard, drawClock, drawScreen, drawWindowView, footballLance } from 
 import { normalizeFurniture, renderFurniture } from './furniture/index';
 import { renderIcon } from './icons';
 import { renderIsoFurniture } from './iso/index';
+import { setIsoResolution } from './iso/kit';
 import { renderIsoWall, renderLowWall } from './iso/walls';
 import { FURNI_SCALE, furniImages, type FurniLayerImage } from './furni/habbo-furni';
 import { renderDeskTop } from './iso/index';
@@ -56,6 +58,9 @@ export { hash32 };
 export { AVATAR_H, AVATAR_W } from './avatar/render';
 export { drawBoard, drawClock, drawScreen, drawWindowView, footballLance };
 export { editorConflict, editorOptions, fitToOptions, type EditorOptions } from './character/appearance';
+
+// a arte própria é desenhada com as mesmas amostras por pixel de mundo da camada estática
+setIsoResolution(RASTER);
 
 // ------------------------------------------------------------------ canvas e cache
 
@@ -95,7 +100,7 @@ const spriteBufs = new WeakMap<HTMLCanvasElement, PixelBuf>();
 function toSprite(s: BufSprite, keepPixels = false): Sprite {
   const canvas = toCanvas(s.buf);
   if (keepPixels) spriteBufs.set(canvas, s.buf);
-  return { canvas, ax: s.ax, ay: s.ay, rects: s.rects, opaque: opaqueRect(s.buf) };
+  return { canvas, ax: s.ax, ay: s.ay, rects: s.rects, opaque: opaqueRect(s.buf), ...(s.scale ? { scale: s.scale } : {}) };
 }
 
 /** Pixels RGBA de um sprite de móvel ou parede, quando a arte ainda tem o buffer dele. */

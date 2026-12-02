@@ -1,7 +1,7 @@
 // Dimensões e ritmos do mundo. Tudo em tiles (TILE px) salvo indicação em contrário.
-import { TILE } from '../art/api';
+import { RASTER, TILE, rasterFromQuery } from '../art/api';
 
-export { TILE };
+export { RASTER, TILE, rasterFromQuery };
 
 /** Largura de uma coluna do prédio (uma sala ao norte + uma ao sul). */
 export const COL_W = 16;
