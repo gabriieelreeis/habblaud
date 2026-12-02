@@ -315,9 +315,11 @@ página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais
 `npm run docker:up` a monta somente para leitura (`HABBLAUD_HABBO_FURNI_DIR`).
 
 - **Mesmo chão:** cada mobi ocupa o footprint do móvel que substitui; caminhos, lugares e interações não mudam.
-- **Desenho:** `habbo-furni-compose.ts` monta as camadas do .swf (sombra, cor, luz) e reduz à metade, porque o cenário
-  parado é desenhado em 1x; o resultado é um sprite comum, sem mudança no renderer. Nos assentos, as camadas com
-  `z > 0` são a frente, desenhada por cima de quem senta.
+- **Desenho:** `habbo-furni-compose.ts` monta as camadas do .swf (sombra, cor, luz) na resolução cheia (64 px). O sprite
+  vem com `scale = 0,5` (`FURNI_SCALE`), então ocupa o mesmo chão de antes; a escala viaja pela camada estática
+  (`Piece.scale` → `LayerItem.scale`, `composeLayer` amostra a arte cheia), por `drawPiece`, pelas telas das mesas e
+  pelo ponto de luz da luminária. Com zoom 2 os 64 px da arte viram 64 px na tela; sem a escala eles ocupariam o dobro
+  do footprint. Nos assentos, as camadas com `z > 0` são a frente, desenhada por cima de quem senta.
 - **Lado:** as cadeiras de escritório olham para o lado do tipo; os outros assentos, para o da variante. O mapa fixa a
   direção (`direction`) quando o mobi só serve numa delas.
 - **Mobi de 2 tiles:** o Habbo soma 1000 à profundidade das peças de cada tile seguinte; a frente é medida dentro do

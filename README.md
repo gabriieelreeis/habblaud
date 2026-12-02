@@ -396,7 +396,8 @@ and the Habblaud World protocol stay the same.
   - **Habbo subagents:** every subagent spawned by Claude Code, Codex or OpenCode starts with one of 24 Habbo figures,
     drawn from its id (the same one on every restart). The main agent keeps the look chosen in the editor.
   - **Habbo furni:** run `npm run habbo:furni` (~0.4 MB) before `npm run docker:up` and most office furniture uses Habbo
-    furni; desk screens and animated items keep working. Without the files the built-in furniture stays.
+    furni; desk screens and animated items keep working. Without the files the built-in furniture stays. Furniture uses
+  the full 64 px artwork, so the detail shows at zoom 2 like in Habbo.
 - **Model, effort and immediate messages:** the drawer shows and switches each session's model and effort; the message
   box offers **Send now** on Claude Code, falling back to the queue when that Claude version doesn't support it.
 

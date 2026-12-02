@@ -395,7 +395,7 @@ OpenCode e o protocolo do Habblaud World continuam os mesmos.
     do Habbo, sorteada pelo id dele (a mesma a cada reinício). O agente principal mantém o visual escolhido no editor.
   - **Mobis do Habbo:** rode `npm run habbo:furni` (~0,4 MB) antes de `npm run docker:up` e a maior parte dos móveis
     vira mobi do Habbo; as telas das mesas e os itens animados continuam funcionando. Sem os arquivos, ficam os móveis
-    próprios.
+    próprios. Os mobis usam a arte de 64 px cheia, sem redução: com zoom 2 os detalhes aparecem como no Habbo.
 - **Modelo, esforço e envio imediato:** a gaveta mostra e troca o modelo e o esforço de cada sessão; a caixa de
   mensagem oferece **Enviar agora** no Claude Code, com volta à fila quando aquela versão não aceita o campo.
 

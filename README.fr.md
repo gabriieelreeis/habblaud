@@ -416,7 +416,8 @@ OpenCode et le protocole de Habblaud World restent les mêmes.
     dans l'éditeur.
   - **Mobis Habbo :** lancez `npm run habbo:furni` (~0,4 Mo) avant `npm run docker:up` et la plupart des meubles
     deviennent des mobis Habbo ; les écrans des bureaux et les objets animés continuent de fonctionner. Sans les
-    fichiers, les meubles intégrés restent.
+    fichiers, les meubles intégrés restent. Les mobis utilisent l'image complète de 64 px : les détails apparaissent au
+    zoom 2, comme dans Habbo.
 - **Modèle, effort et envoi immédiat :** le panneau affiche et change le modèle et l'effort de chaque session ; la zone
   de message propose **Envoyer maintenant** sur Claude Code, avec retour à la file si cette version ne prend pas en
   charge le champ.

@@ -21,6 +21,8 @@ export interface LayerItem extends Sortable {
   sh: number;
   dx: number;
   dy: number;
+  /** Pixels de mundo por pixel de `px`; 1 por padrão, 0,5 nos mobis do Habbo em resolução cheia. */
+  scale?: number;
 }
 
 /** A camada pintada: retângulo no plano isométrico, cor e dono de cada pixel (índice do item + 1; 0 = chão). */
@@ -68,13 +70,14 @@ export function composeLayer(order: readonly LayerItem[], bounds = layerBounds(o
     const ox = Math.round(it.dx) - bx;
     const oy = Math.round(it.dy) - by;
     const id = n + 1;
+    const k = it.scale ?? 1;
     for (let j = 0; j < it.sh; j++) {
       const ty = oy + j;
-      const syy = it.sy + j;
+      const syy = it.sy + Math.min(it.px.h - 1, Math.floor((j + 0.5) / k));
       if (ty < 0 || ty >= H || syy < 0 || syy >= it.px.h) continue;
       for (let i = 0; i < it.sw; i++) {
         const tx = ox + i;
-        const sxx = it.sx + i;
+        const sxx = it.sx + Math.min(sw - 1, Math.floor((i + 0.5) / k));
         if (tx < 0 || tx >= W || sxx < 0 || sxx >= sw) continue;
         const s = (syy * sw + sxx) * 4;
         const a = src[s + 3];

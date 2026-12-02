@@ -1155,9 +1155,12 @@ export class Renderer {
     const iy = isoY(f.box.x0, f.box.y0);
     const out: Piece[] = [];
     const mk = (s: Sprite, kind: PieceKind, bias: number): Piece => {
-      const dx = Math.round(ix - s.ax);
-      const dy = Math.round(iy - s.ay);
-      return { kind, src: s.canvas, sx: 0, sy: 0, sw: s.canvas.width, sh: s.canvas.height, dx, dy, box: f.box, rect: { x: dx, y: dy, w: s.canvas.width, h: s.canvas.height }, bias, areaId: vis.id, f };
+      const k = s.scale ?? 1;
+      const sw = s.canvas.width * k;
+      const sh = s.canvas.height * k;
+      const dx = Math.round(ix - s.ax * k);
+      const dy = Math.round(iy - s.ay * k);
+      return { kind, src: s.canvas, sx: 0, sy: 0, sw, sh, dx, dy, scale: k, box: f.box, rect: { x: dx, y: dy, w: sw, h: sh }, bias, areaId: vis.id, f };
     };
     out.push(mk(fs.base, PieceKind.Furn, 0));
     if (fs.front) out.push(mk(fs.front, PieceKind.Front, 1));
@@ -1169,7 +1172,8 @@ export class Renderer {
     const fs = this.isoSprites(f, this.furnState(f, now));
     if (!fs) return null;
     const s = fs.base;
-    return { x: Math.round(isoX(f.box.x0, f.box.y0) - s.ax), y: Math.round(isoY(f.box.x0, f.box.y0) - s.ay), w: s.canvas.width, h: s.canvas.height };
+    const k = s.scale ?? 1;
+    return { x: Math.round(isoX(f.box.x0, f.box.y0) - s.ax * k), y: Math.round(isoY(f.box.x0, f.box.y0) - s.ay * k), w: s.canvas.width * k, h: s.canvas.height * k };
   }
 
   /**
@@ -1206,7 +1210,7 @@ export class Renderer {
     }
     if (!items.length) return (this.layer = null);
     const order = isoSort(items);
-    const comp = composeLayer(order.map((it) => ({ box: it.box, rect: it.rect, bias: it.bias, px: this.pixelsOf(it.src), sx: it.sx, sy: it.sy, sw: it.sw, sh: it.sh, dx: it.dx, dy: it.dy })));
+    const comp = composeLayer(order.map((it) => ({ box: it.box, rect: it.rect, bias: it.bias, px: this.pixelsOf(it.src), sx: it.sx, sy: it.sy, sw: it.sw, sh: it.sh, dx: it.dx, dy: it.dy, scale: it.scale })));
     if (!comp) return (this.layer = null);
     const c = document.createElement('canvas');
     c.width = Math.max(1, comp.w);
@@ -1367,6 +1371,9 @@ export class Renderer {
     const { ctx } = this;
     if (alpha < 1) ctx.globalAlpha = alpha;
     const rise = p.kind === PieceKind.Wall || p.kind === PieceKind.Low ? Math.round((1 - alpha) * 10) : 0;
+    const k = p.scale ?? 1;
+    const dw = p.sw * k;
+    const dh = p.sh * k;
     if (scale !== 1 && p.f) {
       const ax = isoX(p.box.x0 + (p.box.x1 - p.box.x0) / 2, p.box.y1);
       const ay = isoY(p.box.x0 + (p.box.x1 - p.box.x0) / 2, p.box.y1);
@@ -1374,9 +1381,9 @@ export class Renderer {
       ctx.translate(ax, ay);
       ctx.scale(scale, scale);
       ctx.translate(-ax, -ay);
-      ctx.drawImage(p.src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy, p.sw, p.sh);
+      ctx.drawImage(p.src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy, dw, dh);
       ctx.restore();
-    } else ctx.drawImage(p.src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy + rise, p.sw, p.sh);
+    } else ctx.drawImage(p.src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy + rise, dw, dh);
     ctx.globalAlpha = 1;
   }
 
@@ -1385,8 +1392,9 @@ export class Renderer {
     const fs = this.isoSprites(f, this.furnState(f, now));
     if (!fs) return null;
     const s = fs.base;
-    const dx = Math.round(isoX(f.box.x0, f.box.y0) - s.ax);
-    const dy = Math.round(isoY(f.box.x0, f.box.y0) - s.ay);
+    const k = s.scale ?? 1;
+    const dx = Math.round(isoX(f.box.x0, f.box.y0) - s.ax * k);
+    const dy = Math.round(isoY(f.box.x0, f.box.y0) - s.ay * k);
     if (f.kind === 'coffee_machine') {
       const sx = isoX((f.box.x0 + f.box.x1) / 2, (f.box.y0 + f.box.y1) / 2);
       return { paint: () => this.drawSteam(sx, dy + 6, now, f.seed) };
@@ -1403,7 +1411,7 @@ export class Renderer {
       const seed = f.kind === 'arcade' ? (this.sim.social.arcadeSeed() ?? f.seed) : f.seed;
       const e = this.screenContent(`${f.id}:${name}`, r.w, r.h, mode, now, seed);
       if (!e) continue;
-      screens.push({ e, x: dx + r.x, y: dy + r.y, skew: r.skew ?? 0 });
+      screens.push({ e, x: dx + r.x * k, y: dy + r.y * k, skew: r.skew ?? 0 });
       sig += `${e.mode}@${e.at}|`;
     }
     if (!screens.length) return null;
@@ -1411,7 +1419,7 @@ export class Renderer {
       const { ctx } = this;
       for (const q of screens) {
         ctx.save();
-        ctx.transform(1, q.skew, 0, 1, q.x, q.y);
+        ctx.transform(k, q.skew * k, 0, k, q.x, q.y);
         ctx.drawImage(q.e.c, 0, 0);
         ctx.restore();
       }
