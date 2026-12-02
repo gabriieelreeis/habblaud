@@ -53,6 +53,11 @@ do meio (0.**3**.0).
   completo no lounge, o Mordomo na recepção e a Chocomaster na copa. Quem divide um sofá não encobre mais o colega do
   lado errado, e a raquete de pingue-pongue fica na mão, não no rosto. Rode `npm run habbo:furni` de novo antes do
   `npm run docker:up`.
+- **Escritório só com mobis do Habbo (móveis de chão):** as mesas de trabalho são as executivas do Habbo, com a tela do
+  agente viva sobre o monitor; fliperama, pufes, cabines de banheiro (com a porta abrindo e fechando), cafeteiras sobre o
+  balcão, micro-ondas, divisórias de vidro e a mesa de pingue-pongue também. O desenho veio de 20 referências de quartos
+  do Habbo. Ainda são desenho próprio os itens de parede (TV, quadro branco, relógio, janela, pôsteres, espelho, placa,
+  interruptor, moldura de porta) e o elevador.
 - **Escritório em alta resolução:** os mobis do Habbo entram no tamanho nativo (64 px), sem serrilhado, e a arte própria
   (paredes, pisos, móveis, TV, quadro, relógio) é desenhada com o dobro de amostras: arestas finas e contornos de 1
   pixel, como no Habbo. O zoom só para onde a imagem fica nítida (2, 4 e 6 em telas comuns). Custa cerca de 140 MB a mais
