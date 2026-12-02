@@ -264,10 +264,10 @@ function lampGlow({ pixels }: FurniLayerImage): Rect {
 
 /** O móvel desenhado com o mobi do Habbo, ou null (sem mobi para ele, ou os arquivos não foram baixados). */
 function habboFurniture(kind: FurnitureKind, variant: string | undefined, state: number, seed: number, facing: Dir): FurnitureSprites | null {
-  const images = furniImages(kind, variant, facing);
+  const images = furniImages(kind, variant, facing, undefined, state);
   if (!images) return null;
-  let base = layerSprite(images.base);
-  if (kind === 'desk' || kind === 'desk_back') base = stack(base, atScale(toSprite(renderDeskTop(kind, variant, state, seed).base), FURNI_SCALE));
+  const base = layerSprite(images.base);
+  if (images.rects) base.rects = images.rects;
   if (kind === 'floor_lamp') base.rects = { glow: lampGlow(images.base) };
   return { base, front: images.front && layerSprite(images.front) };
 }

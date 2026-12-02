@@ -57,6 +57,8 @@ function build(kind: FurnitureKind, variant: string | undefined, state: number, 
       return O.plantTall('ficus', seed);
     case 'glass_partition':
       return O.glassPartition(variant);
+    case 'glass_partition_v':
+      return O.glassPartition('v');
     case 'binder_shelf':
       return O.binderShelf(seed);
     case 'meeting_table':

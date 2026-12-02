@@ -4,11 +4,9 @@ import { furniDirection, furniImages, preloadHabboFurni, stackImages } from './h
 import { HABBO_FURNI, furniChoice, usedFurni } from './habbo-furni-map';
 
 describe('mobis do escritório', () => {
-  it('troca só móvel de chão de um desenho só: estados, telas e parede seguem os próprios', () => {
-    for (const kind of Object.keys(HABBO_FURNI) as FurnitureKind[]) {
-      expect([kind, FURNITURE[kind].mount, FURNITURE[kind].states]).toEqual([kind, 'floor', undefined]);
-    }
-    expect(HABBO_FURNI.arcade).toBeUndefined();
+  it('só móveis de chão têm mobi (os de parede têm o próprio caminho)', () => {
+    for (const kind of Object.keys(HABBO_FURNI) as FurnitureKind[]) expect([kind, FURNITURE[kind].mount]).toEqual([kind, 'floor']);
+    expect(HABBO_FURNI.arcade).toBeDefined();
   });
 
   it('escolhe o mobi pela variante, com um de reserva', () => {

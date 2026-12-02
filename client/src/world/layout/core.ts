@@ -62,7 +62,7 @@ export function layoutReception(): AreaLayout {
   b.spot('water', 1, 8, 'up', { dy: -3 });
 
   // aberta para o corredor: divisórias de vidro nas pontas
-  for (const lx of [1, 2, 3, 12, 13, 14]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
+  for (const lx of [1, 3, 11, 13]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
   b.walk(1, 2, 14, 10);
   b.spot('talk', 6, 9, 'right', { group: 'talk:recepcao', dx: -1 });
   b.spot('talk', 7, 9, 'left', { group: 'talk:recepcao', dx: 1 });
@@ -101,7 +101,7 @@ export function layoutRestroom(): AreaLayout {
   for (let i = 0; i < 3; i++) {
     const lx = 9 + i * 2;
     const stall = b.furn('toilet_stall', lx, 2, undefined, { order: 0.3 + i * 0.05 });
-    b.spot('stall', lx, 4, 'up', { furnitureId: stall, x: b.px(lx + 1), y: b.py(4) - 3, sortY: b.py(4) - 0.5 });
+    b.spot('stall', lx, 3, 'up', { furnitureId: stall, x: b.px(lx) + TILE / 2, y: b.py(3) + 5, sortY: b.py(3) + 4 });
   }
   b.wall('poster', 1.5, 'cat', { order: 0.5 });
   b.furn('plant_small', 14, 6, 'succulent', { order: 0.2 });
@@ -180,7 +180,7 @@ export function layoutCafe(): AreaLayout {
   b.furn('club_decor', 1, 8, 'chocomaster', { order: 0.25 });
 
   // aberta para o corredor com vidro
-  for (const lx of [1, 2, 3, 4, 5, 10, 11, 12, 13, 14]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
+  for (const lx of [1, 3, 5, 10, 12]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
   b.walk(1, 2, 14, 10);
   b.spot('talk', 7, 9, 'right', { group: 'talk:copa', dx: -1 });
   b.spot('talk', 8, 9, 'left', { group: 'talk:copa', dx: 1 });
@@ -220,10 +220,10 @@ export function layoutLounge(): AreaLayout {
   b.seat('armchair', 'armchair', 6, 4, 'left', 'left', { order: 0.56 });
 
   // ping-pong (jogadores nas pontas oeste/leste)
-  b.furn('pingpong_table', 10, 6, undefined, { order: 0.4 });
+  b.furn('pingpong_table', 11, 7, undefined, { order: 0.4 });
   const ppY = b.py(7) + 5;
   const ppSort = b.py(8) + SEATED_SORT_BIAS;
-  b.spot('pingpong', 9, 7, 'right', { x: b.px(10) - 8, y: ppY, group: 'pingpong', sortY: ppSort });
+  b.spot('pingpong', 10, 7, 'right', { x: b.px(11) - 8, y: ppY, group: 'pingpong', sortY: ppSort });
   b.spot('pingpong', 13, 7, 'left', { x: b.px(13) + 8, y: ppY, group: 'pingpong', sortY: ppSort });
 
   // fliperamas e estantes
@@ -248,7 +248,7 @@ export function layoutLounge(): AreaLayout {
   b.spot('talk', 11, 9, 'right', { group: 'talk:lounge', dx: -1 });
   b.spot('talk', 12, 9, 'left', { group: 'talk:lounge', dx: 1 });
   // torcida do ping-pong: atrás da mesa, de frente para a câmera
-  b.spot('watch', 10, 5, 'down', { group: 'watch:pingpong', dx: 2 });
-  b.spot('watch', 12, 5, 'down', { group: 'watch:pingpong', dx: -2 });
+  b.spot('watch', 11, 6, 'down', { group: 'watch:pingpong', dx: 2 });
+  b.spot('watch', 12, 6, 'down', { group: 'watch:pingpong', dx: -2 });
   return b.build();
 }

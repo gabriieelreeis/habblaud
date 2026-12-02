@@ -1,7 +1,6 @@
 // Que mobi do Habbo faz o papel de cada móvel do escritório. Cada um ocupa o mesmo chão do móvel que substitui, então
 // caminhos, lugares de sentar e interações não mudam. O que não está aqui segue com o desenho próprio: o que tem função
-// que o mobi não faria (TV, quadro, relógio, cafeteira, fliperama, pingue-pongue, cabine, elevador, itens de parede) e o que não
-// tem mobi do mesmo tamanho (pufe, micro-ondas, divisória).
+// que o mobi não faria (itens de parede).
 import type { FurnitureKind } from '../api';
 
 export interface HabboFurniChoice {
@@ -10,6 +9,10 @@ export interface HabboFurniChoice {
   lift?: number;
   /** Direção fixa do Habbo, para o mobi que só tem o desenho certo numa delas. */
   direction?: number;
+  /** Número de cor do mobi (as cores dos pufes, por exemplo). */
+  color?: number;
+  /** Onde o jogo desenha conteúdo vivo (tela do monitor, do fliperama): px nativos do mobi, a partir do ponto de apoio dele. */
+  rects?: Readonly<Record<string, { x: number; y: number; w: number; h: number; skew?: number }>>;
   /** Mobis empilhados em cima deste, cada um tantos px de mundo acima do chão. */
   stack?: readonly { name: string; up: number }[];
 }
@@ -27,10 +30,23 @@ export const HABBO_FURNI: Partial<Record<FurnitureKind, Choice>> = {
   stool: { name: 'bar_chair_armas' },
   cafe_table: { name: 'table_silo_small' },
   coffee_table: { name: 'hc_trll', direction: 2 },
+  glass_partition: { name: 'exe_glassdvdr', direction: 0 },
+  glass_partition_v: { name: 'exe_glassdvdr', direction: 2 },
+  beanbag: {
+    red: { name: 'chair_plasty', color: 3 },
+    blue: { name: 'chair_plasty', color: 5 },
+    yellow: { name: 'chair_plasty', color: 6 },
+    green: { name: 'chair_plasty', color: 4 },
+  },
+  microwave: { name: 'ktchn_countr_1' },
+  coffee_machine: { name: 'ktchn_countr_1', stack: [{ name: 'hc2_coffee', up: 17 }] },
+  arcade: { name: 'arcade_cab', direction: 4, rects: { screen: { x: -19, y: -69, w: 24, h: 29, skew: 0 } } },
+  toilet_stall: { name: 'school_toilet_stall' },
+  pingpong_table: { name: 'uni_c23_bubblejuicepong', direction: 0 },
   meeting_table: { name: 'exe_table' },
   reception_desk: { name: 'market_c19_checkoutdesk' },
-  desk: { name: 'army_c15_table' },
-  desk_back: { name: 'army_c15_table' },
+  desk: { name: 'exe_wrkdesk', direction: 4, rects: { screen: { x: -9, y: -73, w: 35, h: 24, skew: 0 } } },
+  desk_back: { name: 'exe_wrkdesk', direction: 0 },
   bookshelf: { name: 'shelves_silo' },
   binder_shelf: { name: 'shelves_norja' },
   filing_cabinet: { name: 'safe_silo' },

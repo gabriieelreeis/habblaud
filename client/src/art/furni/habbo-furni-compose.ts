@@ -23,6 +23,8 @@ export interface FurniSpec {
   directions: Map<number, Map<number, Partial<FurniLayer>>>;
   /** Cores do mobi: por número de cor, o tom de cada camada. */
   colors: Map<number, Map<number, string>>;
+  /** Animações (uma por estado do mobi): para cada camada, os quadros em sequência e quantos ticks dura cada um. */
+  animations: Map<number, Map<number, { frames: number[]; repeat: number }>>;
   /** Tamanho em tiles na direção 0. */
   width: number;
   length: number;
@@ -61,6 +63,15 @@ export function parseFurni(xml: { assets: string; visualization: string; logic: 
   for (const [, id, inner] of body.matchAll(/<color id="(\d+)"\s*>(.*?)<\/color>/gs)) {
     colors.set(Number(id), new Map([...inner.matchAll(/<colorLayer ([^>]*?)\/?>/g)].map((m) => [Number(attributes(m[1]).id), attributes(m[1]).color])));
   }
+  const animations: FurniSpec['animations'] = new Map();
+  for (const [, id, inner] of (/<animations>(.*?)<\/animations>/s.exec(body)?.[1] ?? '').matchAll(/<animation id="(\d+)"[^>]*>(.*?)<\/animation>/gs)) {
+    const layers = new Map<number, { frames: number[]; repeat: number }>();
+    for (const [, tag, seq] of inner.matchAll(/<animationLayer ([^>]*)>(.*?)<\/animationLayer>/gs)) {
+      const a = attributes(tag);
+      layers.set(Number(a.id), { frames: [...seq.matchAll(/<frame id="(\d+)"/g)].map((m) => Number(m[1])), repeat: Math.max(1, Number(a.frameRepeat ?? 1)) });
+    }
+    animations.set(Number(id), layers);
+  }
   const dimensions = attributes(/<dimensions ([^>]*)\/?>/.exec(xml.logic)?.[1] ?? '');
   return {
     assets,
@@ -68,6 +79,7 @@ export function parseFurni(xml: { assets: string; visualization: string; logic: 
     layers: layerMap(general?.[1] ?? ''),
     directions,
     colors,
+    animations,
     width: Number(dimensions.x ?? 1),
     length: Number(dimensions.y ?? 1),
   };
@@ -96,17 +108,20 @@ export function availableDirection(spec: FurniSpec, name: string, direction: num
 
 /** As camadas de uma direção, de trás para a frente, com a sombra primeiro. */
 /** `color`: o número de cor do mobi (o do `classname*N`); sem ele vale a primeira que o mobi define, se houver. */
-export function furniPieces(spec: FurniSpec, name: string, direction: number, frame = 0, size = 64, color?: number): FurniPiece[] {
+export function furniPieces(spec: FurniSpec, name: string, direction: number, frame = 0, size = 64, color?: number, state = 0, tick = 0): FurniPiece[] {
   const tints = spec.colors.get(color ?? [...spec.colors.keys()].sort((a, b) => a - b)[0]);
   const out: FurniPiece[] = [];
-  const asset = (letter: string): FurniAsset | undefined =>
-    spec.assets.get(`${name}_${size}_${letter}_${direction}_${frame}`) ?? spec.assets.get(`${name}_${size}_${letter}_${direction}_0`);
+  const assetAt = (letter: string, n: number): FurniAsset | undefined => spec.assets.get(`${name}_${size}_${letter}_${direction}_${n}`) ?? spec.assets.get(`${name}_${size}_${letter}_${direction}_0`);
+  const asset = (letter: string): FurniAsset | undefined => assetAt(letter, frame);
   const shadow = asset('sd');
   if (shadow) out.push({ asset: shadow, z: -Infinity, alpha: SHADOW_ALPHA, add: false, shadow: true });
   const own = spec.directions.get(direction);
   const layers: FurniPiece[] = [];
   for (let i = 0; i < spec.layerCount; i++) {
-    const found = asset(String.fromCharCode(97 + i));
+    // a animação do estado diz que quadro cada camada mostra agora (a que não tem fica no quadro pedido)
+    const seq = spec.animations.get(state)?.get(i);
+    const shown = seq?.frames.length ? seq.frames[Math.floor(tick / seq.repeat) % seq.frames.length] : frame;
+    const found = assetAt(String.fromCharCode(97 + i), shown);
     if (!found) continue;
     const props = { ...spec.layers.get(i), ...own?.get(i) };
     const tint = tints?.get(i);
