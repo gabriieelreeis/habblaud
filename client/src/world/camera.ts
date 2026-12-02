@@ -1,6 +1,6 @@
 // Câmera 2D: centro (px de mundo) + zoom (px CSS por px de mundo), com transições suaves,
 // níveis de zoom "nítidos" (zoom × devicePixelRatio inteiro) e deslocamento alinhado ao pixel.
-import { TILE, ZOOM_MAX, ZOOM_MIN } from './constants';
+import { RASTER, TILE, ZOOM_MAX, ZOOM_MIN } from './constants';
 
 export interface Bounds {
   x: number;
@@ -71,14 +71,18 @@ export class Camera {
     return this.anim !== null;
   }
 
-  /** Níveis de zoom nítidos: zoom × dpr inteiro (e meio-inteiro acima de 2× no dpr 1). */
+  /**
+   * Níveis de zoom nítidos: cada amostra da camada estática (1/RASTER de pixel de mundo) cobre um número inteiro de
+   * pixels do dispositivo, e metade do primeiro nível, que reduz 2:1 sem pular amostras (a camada é suavizada ali).
+   */
   levels(): number[] {
     const min = Math.min(this.minZoom, ZOOM_MIN);
     const set = new Set<number>();
-    // inteiros em pixels de dispositivo (nitidez perfeita)
-    for (let k = 1; k <= ZOOM_MAX * this.dpr; k++) set.add(Math.round((k / this.dpr) * 1000) / 1000);
-    // meio-níveis a partir de 2× (a irregularidade de 1px fica imperceptível)
-    for (let h = 4; h <= ZOOM_MAX * 2; h++) set.add(h / 2);
+    const unit = RASTER / this.dpr;
+    for (let k = 1; k * unit <= ZOOM_MAX + 1e-6; k++) set.add(Math.round(k * unit * 1000) / 1000);
+    set.add(Math.round((unit / 2) * 1000) / 1000);
+    // sem camada ampliada (RASTER 1) vale a regra de antes: meio-níveis a partir de 2× (a irregularidade de 1 px some)
+    if (RASTER === 1) for (let h = 4; h <= ZOOM_MAX * 2; h++) set.add(h / 2);
     const out = [...set].filter((z) => z >= min - 1e-6 && z <= ZOOM_MAX + 1e-6).sort((a, b) => a - b);
     if (!out.length || out[0] > min + 1e-6) out.unshift(min);
     return out;

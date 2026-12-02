@@ -8,7 +8,7 @@ import type { SeasonalTheme, WorldOptions } from '../api';
 import type { TvState } from '../../../../shared/presentation';
 import type { WorldAssets } from '../assets';
 import type { Camera } from '../camera';
-import { BUILDING_H, COL_W, CORE_COLS, CORRIDOR_Y } from '../constants';
+import { BUILDING_H, COL_W, CORE_COLS, CORRIDOR_Y, RASTER } from '../constants';
 import { FLOOR_MATRIX, WALL_H, fromIso, isoBounds, isoSort, isoX, isoY, type Box, type IsoRect, type Sortable, seatBias } from '../iso';
 import { layoutExterior, slotShell, type ExteriorLayout, type SlotShell } from '../layout/exterior';
 import { SEAT_FOOT_DY } from '../layout/builder';
@@ -20,7 +20,7 @@ import type { RoomState } from '../sim/room-state';
 import { cobwebScale, hourglassIcon, HOURGLASS_FLIP_MS, STORM_LIFT } from '../sim/shell';
 import type { Sim } from '../sim/sim';
 import { buildAnim, furnitureScale, NO_ANIM, sweepDelay, type BuildAnim } from './anim';
-import { buildGrid, composeLayer, frontPixels, markFront, type Composite, type Pixels } from './compose';
+import { buildGrid, composeLayer, frontPixels, layerBounds, layerResolution, markFront, type Composite, type Pixels } from './compose';
 import { daylightModeOf, parseHourParam } from './daylight';
 import { layerProps, overlaps, type Rect } from './furn-layer';
 import { RoomFxRenderer } from './github-fx';
@@ -575,7 +575,7 @@ export class Renderer {
 
     // ---- camada estática
     const layer = this.layerFor(now);
-    if (layer) this.blit(layer.c, layer.x, layer.y);
+    if (layer) this.blit(layer.c, layer.x, layer.y, layer.comp.res);
 
     // ---- entidades
     const ents = this.ents;
@@ -778,14 +778,20 @@ export class Renderer {
   }
 
   /** Desenha a parte visível de um canvas posicionado no plano isométrico. */
-  private blit(c: HTMLCanvasElement | null, x: number, y: number): void {
+  private blit(c: HTMLCanvasElement | null, x: number, y: number, res = 1): void {
     if (!c) return;
     const v = this.view;
-    const sx = Math.max(0, Math.floor(v.x0 - x) - 1);
-    const sy = Math.max(0, Math.floor(v.y0 - y) - 1);
-    const sw = Math.min(c.width - sx, Math.ceil(v.x1 - v.x0) + 3);
-    const sh = Math.min(c.height - sy, Math.ceil(v.y1 - v.y0) + 3);
-    if (sw > 0 && sh > 0) this.ctx.drawImage(c, sx, sy, sw, sh, x + sx, y + sy, sw, sh);
+    const sx = Math.max(0, Math.floor((v.x0 - x) * res) - res);
+    const sy = Math.max(0, Math.floor((v.y0 - y) * res) - res);
+    const sw = Math.min(c.width - sx, Math.ceil((v.x1 - v.x0) * res) + 3 * res);
+    const sh = Math.min(c.height - sy, Math.ceil((v.y1 - v.y0) * res) + 3 * res);
+    if (sw <= 0 || sh <= 0) return;
+    const { ctx } = this;
+    // a camada tem `res` amostras por pixel de mundo: reduzida (menos de 1 pixel da tela por amostra) é suavizada
+    const smooth = res > 1 && ctx.getTransform().a < res - 1e-6;
+    if (smooth) ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(c, sx, sy, sw, sh, x + sx / res, y + sy / res, sw / res, sh / res);
+    if (smooth) ctx.imageSmoothingEnabled = false;
   }
 
   private propBox(p: ExteriorProp): Box {
@@ -1158,8 +1164,8 @@ export class Renderer {
       const k = s.scale ?? 1;
       const sw = s.canvas.width * k;
       const sh = s.canvas.height * k;
-      const dx = Math.round(ix - s.ax * k);
-      const dy = Math.round(iy - s.ay * k);
+      const dx = Math.round((ix - s.ax * k) * RASTER) / RASTER;
+      const dy = Math.round((iy - s.ay * k) * RASTER) / RASTER;
       return { kind, src: s.canvas, sx: 0, sy: 0, sw, sh, dx, dy, scale: k, box: f.box, rect: { x: dx, y: dy, w: sw, h: sh }, bias, areaId: vis.id, f };
     };
     out.push(mk(fs.base, PieceKind.Furn, 0));
@@ -1173,7 +1179,7 @@ export class Renderer {
     if (!fs) return null;
     const s = fs.base;
     const k = s.scale ?? 1;
-    return { x: Math.round(isoX(f.box.x0, f.box.y0) - s.ax * k), y: Math.round(isoY(f.box.x0, f.box.y0) - s.ay * k), w: s.canvas.width * k, h: s.canvas.height * k };
+    return { x: Math.round((isoX(f.box.x0, f.box.y0) - s.ax * k) * RASTER) / RASTER, y: Math.round((isoY(f.box.x0, f.box.y0) - s.ay * k) * RASTER) / RASTER, w: s.canvas.width * k, h: s.canvas.height * k };
   }
 
   /**
@@ -1209,13 +1215,17 @@ export class Renderer {
       if (iso) items.push(...iso.walls);
     }
     if (!items.length) return (this.layer = null);
+    const started = performance.now();
     const order = isoSort(items);
-    const comp = composeLayer(order.map((it) => ({ box: it.box, rect: it.rect, bias: it.bias, px: this.pixelsOf(it.src), sx: it.sx, sy: it.sy, sw: it.sw, sh: it.sh, dx: it.dx, dy: it.dy, scale: it.scale })));
+    const layerItems = order.map((it) => ({ box: it.box, rect: it.rect, bias: it.bias, px: this.pixelsOf(it.src), sx: it.sx, sy: it.sy, sw: it.sw, sh: it.sh, dx: it.dx, dy: it.dy, scale: it.scale }));
+    const bounds = layerBounds(layerItems);
+    const comp = bounds ? composeLayer(layerItems, bounds, layerResolution(bounds.w, bounds.h)) : null;
     if (!comp) return (this.layer = null);
     const c = document.createElement('canvas');
-    c.width = Math.max(1, comp.w);
-    c.height = Math.max(1, comp.h);
-    c.getContext('2d')!.putImageData(new ImageData(comp.rgba as Uint8ClampedArray<ArrayBuffer>, comp.w, comp.h), 0, 0);
+    c.width = Math.max(1, comp.w * comp.res);
+    c.height = Math.max(1, comp.h * comp.res);
+    c.getContext('2d')!.putImageData(new ImageData(comp.rgba as Uint8ClampedArray<ArrayBuffer>, c.width, c.height), 0, 0);
+    performance.measure('habblaud:layer', { start: started, detail: { w: c.width, h: c.height, res: comp.res, items: order.length } });
     this.flags = new Uint8Array(order.length);
     l = { c, x: comp.x, y: comp.y, rect: { x: comp.x, y: comp.y, w: comp.w, h: comp.h }, items: order, grid: buildGrid(order), key, comp };
     this.layer = l;
@@ -1293,7 +1303,7 @@ export class Renderer {
       const m = main.getTransform();
       if (m.b !== 0 || m.c !== 0 || m.a <= 0 || m.d <= 0) {
         p.paint();
-        main.drawImage(patch, 0, 0, w, h, x, y, w, h);
+        main.drawImage(patch, 0, 0, w * l.comp.res, h * l.comp.res, x, y, w, h);
         return;
       }
       // o recorte fica alinhado aos pixels da tela: o mesmo desenho que sairia direto no quadro
@@ -1330,7 +1340,7 @@ export class Renderer {
         oc.globalAlpha = 1;
         oc.globalCompositeOperation = 'source-atop';
         oc.imageSmoothingEnabled = false;
-        oc.drawImage(patch, 0, 0, w, h, x, y, w, h);
+        oc.drawImage(patch, 0, 0, w * l.comp.res, h * l.comp.res, x, y, w, h);
         oc.globalCompositeOperation = 'source-over';
         slot.sig = sig ?? '';
       }
@@ -1357,12 +1367,13 @@ export class Renderer {
       this.patchCache.set(key, patch);
     }
     patch.sig = sig;
-    if (patch.c.width < w || patch.c.height < h) {
-      patch.c.width = Math.max(patch.c.width, w);
-      patch.c.height = Math.max(patch.c.height, h);
+    const r = l.comp.res;
+    if (patch.c.width < w * r || patch.c.height < h * r) {
+      patch.c.width = Math.max(patch.c.width, w * r);
+      patch.c.height = Math.max(patch.c.height, h * r);
     }
     const px = frontPixels(x, y, w, h, l.comp, this.flags);
-    patch.ctx.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
+    patch.ctx.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, w * r, h * r), 0, 0);
     return patch.c;
   }
 
@@ -1393,8 +1404,8 @@ export class Renderer {
     if (!fs) return null;
     const s = fs.base;
     const k = s.scale ?? 1;
-    const dx = Math.round(isoX(f.box.x0, f.box.y0) - s.ax * k);
-    const dy = Math.round(isoY(f.box.x0, f.box.y0) - s.ay * k);
+    const dx = Math.round((isoX(f.box.x0, f.box.y0) - s.ax * k) * RASTER) / RASTER;
+    const dy = Math.round((isoY(f.box.x0, f.box.y0) - s.ay * k) * RASTER) / RASTER;
     if (f.kind === 'coffee_machine') {
       const sx = isoX((f.box.x0 + f.box.x1) / 2, (f.box.y0 + f.box.y1) / 2);
       return { paint: () => this.drawSteam(sx, dy + 6, now, f.seed) };

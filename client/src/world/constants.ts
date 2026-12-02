@@ -35,6 +35,18 @@ export const RUN_SPEED = 6 * TILE;
 export const FOOT_DX = TILE / 2;
 export const FOOT_DY = 11;
 
+/**
+ * Amostras por pixel de mundo na camada estática. Com 2, um tile (16 de mundo) tem 64 px de largura na camada, o tamanho
+ * da arte dos mobis do Habbo, que entra sem ser reduzida.
+ */
+export const RASTER = rasterFromQuery(typeof location === 'undefined' ? '' : location.search);
+
+/** `?raster=1` volta à camada de 1 amostra por pixel de mundo (para comparar e para telas fracas). */
+export function rasterFromQuery(search: string): number {
+  const n = Number(new URLSearchParams(search).get('raster'));
+  return n === 1 || n === 2 || n === 3 || n === 4 ? n : 2;
+}
+
 /** Zoom permitido (pixels CSS por pixel de mundo). */
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 6;
