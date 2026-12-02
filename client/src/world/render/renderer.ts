@@ -154,6 +154,7 @@ export class Renderer {
   private ground: HTMLCanvasElement | null = null;
   private groundX = 0;
   private groundY = 0;
+  private groundRes = 1;
   /** Props estáticos na frente do prédio (sul e leste), pintados uma vez. */
   private propsFront: HTMLCanvasElement | null = null;
   private propsFrontX = 0;
@@ -350,12 +351,14 @@ export class Renderer {
     const p = projectFloor(c, bx, by, c.width, c.height);
     this.groundX = p.x;
     this.groundY = p.y;
+    this.groundRes = p.res;
     const split = (p: ExteriorProp) => p.y >= (BUILDING_H + 1) * TILE || p.x >= cols * COL_W * TILE + TILE;
     const layered = (this.layered = layerProps(this.exterior.props, (q) => this.propRect(q)));
     const back = this.exterior.props.filter((q) => layered.has(q) && !split(q));
     const front = this.exterior.props.filter((q) => layered.has(q) && split(q));
     const gctx = p.c.getContext('2d')!;
     gctx.imageSmoothingEnabled = false;
+    gctx.scale(p.res, p.res);
     gctx.translate(-p.x, -p.y);
     for (const q of this.sortProps(back)) this.paintProp(gctx, q);
     this.ground = p.c;
@@ -550,7 +553,7 @@ export class Renderer {
       ctx.fillStyle = this.grass;
       ctx.fillRect(vx0 - 1, vy0 - 1, vx1 - vx0 + 2, vy1 - vy0 + 2);
     }
-    this.blit(this.ground, this.groundX, this.groundY);
+    this.blit(this.ground, this.groundX, this.groundY, this.groundRes);
     // hora do ciclo dia/noite (preferência ou hora forçada; o relógio de parede acompanha a forçada)
     if (this.hourOverride !== null) {
       const min = Math.round(this.hourOverride * 60);
@@ -562,7 +565,7 @@ export class Renderer {
     for (const vis of this.areas.values()) {
       const iso = vis.iso;
       if (!iso) continue;
-      if (!visible({ x: iso.fx, y: iso.fy, w: iso.floor.width, h: iso.floor.height })) continue;
+      if (!visible({ x: iso.fx, y: iso.fy, w: iso.floor.width / iso.floorRes, h: iso.floor.height / iso.floorRes })) continue;
       const anim = vis.room ? buildAnim(vis.room.phase, vis.room.progress(now)) : NO_ANIM;
       if (anim.mode !== 'none') this.motion = true;
       this.drawFloor(vis, iso, anim);
@@ -740,7 +743,7 @@ export class Renderer {
     if (this.theme !== 'none') {
       for (const vis of this.areas.values()) {
         if (vis.room && vis.room.phase !== 'ready') continue;
-        if (!vis.iso || !visible({ x: vis.iso.fx, y: vis.iso.fy - WALL_H, w: vis.iso.floor.width, h: vis.iso.floor.height })) continue;
+        if (!vis.iso || !visible({ x: vis.iso.fx, y: vis.iso.fy - WALL_H, w: vis.iso.floor.width / vis.iso.floorRes, h: vis.iso.floor.height / vis.iso.floorRes })) continue;
         drawSeasonalLightsIso(ctx, this.theme, vis.layout, vis.room ? vis.room.light(now) : 1);
       }
     }
@@ -856,7 +859,7 @@ export class Renderer {
   private drawFloor(vis: AreaVis, iso: IsoAreaVis, anim: BuildAnim): void {
     const { ctx } = this;
     if (anim.floor >= 1) {
-      this.blit(iso.floor, iso.fx, iso.fy);
+      this.blit(iso.floor, iso.fx, iso.fy, iso.floorRes);
       return;
     }
     if (anim.floor <= 0) return;
