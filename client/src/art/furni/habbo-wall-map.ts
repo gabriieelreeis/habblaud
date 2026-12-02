@@ -14,6 +14,10 @@ type Choice = HabboWallChoice | Readonly<Record<string, HabboWallChoice>>;
 export const HABBO_WALL: Partial<Record<FurnitureKind, Choice>> = {
   window: { name: 'window_single_default', rects: { glass: { x: 22, y: 31, w: 36, h: 47 } } },
   clock: { name: 'pixel_clock_black', rects: { face: { x: 9, y: 19, w: 21, h: 29 } } },
+  tv: {
+    room: { name: 'xm09_infotv', rects: { tv: { x: 7, y: 35, w: 42, h: 37 } } },
+    wide: { name: 'army15_largescreen', rects: { tv: { x: 6, y: 66, w: 109, h: 71 } } },
+  },
   whiteboard: { name: 'school_chalkboard2', rects: { board: { x: 9, y: 68, w: 112, h: 68 } } },
   sign: { name: 'school_chalkboard', rects: { sign: { x: 9, y: 68, w: 112, h: 70 } } },
   mirror: { name: 'wallmirror', rects: { glass: { x: 8, y: 17, w: 17, h: 41 } } },

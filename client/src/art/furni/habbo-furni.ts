@@ -132,6 +132,15 @@ export function wallImage(kind: FurnitureKind, variant: string | undefined, sour
   return { ax: flat.ax, ay: flat.ay, pixels: flat.pixels, scale: FURNI_SCALE, ...(choice.rects ? { rects: { ...choice.rects } } : {}) };
 }
 
+/** Estado do elevador do jogo (0 fechado, 1 a 3 abrindo, 4 aberto) para a animação do mobi (0 parado, 2 abrindo, 1 aberto). */
+const ELEVATOR_STATE = [0, 2, 2, 2, 1];
+
+/** A cabine do Elevador Executivo, de frente, no estado do elevador do jogo; `tick` anima a abertura. */
+export function elevatorImage(state: number, tick: number, source: ReadonlyMap<string, LoadedFurni> = loaded): FurniLayerImage | null {
+  const furni = source.get('exe_elevator');
+  return furni ? (assemble(furni, 4, false, 0, ELEVATOR_STATE[Math.max(0, Math.min(4, Math.round(state)))], tick)?.base ?? null) : null;
+}
+
 /** Junta desenhos pelas âncoras, o primeiro embaixo. */
 export function stackImages(images: readonly FurniLayerImage[]): FurniLayerImage {
   const ax = Math.max(...images.map((i) => i.ax));

@@ -38,7 +38,7 @@ import { renderIcon } from './icons';
 import { renderIsoFurniture } from './iso/index';
 import { setIsoResolution } from './iso/kit';
 import { renderIsoWall, renderLowWall } from './iso/walls';
-import { FURNI_SCALE, furniImages, wallImage, type FurniLayerImage } from './furni/habbo-furni';
+import { FURNI_SCALE, elevatorImage, furniImages, wallImage, type FurniLayerImage } from './furni/habbo-furni';
 import { renderDeskTop } from './iso/index';
 import { renderIsoCar } from './iso/car';
 import { isoSeatPlacement } from './iso/seats';
@@ -358,6 +358,10 @@ export function isoWall(style: WallStyle, spec: IsoWallSpec): Sprite {
 export function isoWallSprite(kind: FurnitureKind, _variant: string | undefined, state: number, _seed: number): Sprite | null {
   if (kind !== 'elevator') return null;
   const st = Math.max(0, Math.min(4, Math.round(state)));
+  // a cabine do Habbo: a abertura anima pelo relógio (passos de 60 ms)
+  const tick = st >= 1 && st <= 3 ? Math.floor(Date.now() / 60) % 33 : 0;
+  const habbo = elevatorImage(st, tick);
+  if (habbo) return isoWallCache.get(`elevator-habbo|${st}|${tick}`, () => ({ ...layerSprite(habbo), floorMounted: true }));
   return isoWallCache.get(`elevator|${st}`, () => toSprite(renderTallElevator(st), true));
 }
 

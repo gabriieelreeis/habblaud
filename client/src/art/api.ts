@@ -137,6 +137,8 @@ export interface Sprite {
   opaque?: Rect;
   /** Pixels de mundo por pixel do sprite (ausente = 1): arte com o dobro de resolução usa 0,5. */
   scale?: number;
+  /** Item de parede que na verdade é um mobi de chão encostado nela (o elevador do Habbo): a âncora é a do mobi. */
+  floorMounted?: boolean;
 }
 
 /** `front` é desenhado POR CIMA de quem está sentado/dentro (ex.: encosto da cadeira, porta da cabine). */
@@ -270,7 +272,7 @@ export const FURNITURE: Readonly<Record<FurnitureKind, FurnitureDef>> = {
   clock: { mount: 'wall', footprint: { w: 1, h: 0 }, blocks: false },
   poster: { mount: 'wall', footprint: { w: 1, h: 0 }, blocks: false, variants: ['code', 'coffee', 'rocket', 'cat', 'bug', 'ship_it'] },
   painting: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false },
-  tv: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false },
+  tv: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false, variants: ['room', 'wide'] },
   light_switch: { mount: 'wall', footprint: { w: 1, h: 0 }, blocks: false, variants: ['on', 'off'] },
   elevator: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false, states: 5 },
   door_frame: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false },

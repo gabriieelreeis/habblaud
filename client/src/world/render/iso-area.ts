@@ -231,8 +231,9 @@ function overlayFor(art: ArtModule, w: WallVis, plane: Plane, on: 'face' | 'low'
   const s = wallOverlaySprite(art, w);
   const k = s?.scale ?? 1;
   const half = s ? (s.canvas.width * k) / 2 : TILE;
-  const box: Box =
-    on === 'face'
+  const box: Box = s?.floorMounted
+    ? { x0: w.cx - TILE / 2, y0: plane.at, x1: w.cx + TILE / 2, y1: plane.at + TILE }
+    : on === 'face'
       ? { x0: w.cx - half, y0: plane.at - WALL_T, x1: w.cx + half, y1: plane.at }
       : { x0: w.cx - 4, y0: plane.at - 4, x1: w.cx + 4, y1: plane.at };
   const lift = on === 'face' ? wallLift(w.kind) : LOW_WALL_H;
@@ -244,6 +245,11 @@ function overlayFor(art: ArtModule, w: WallVis, plane: Plane, on: 'face' | 'low'
   const say = s ? s.ay * k : 2 * TILE;
   const skew = on === 'face' ? 0.5 : 0;
   const rect: IsoRect = { x: ax - sax, y: ay - say - skew * sax, w: sw, h: sh + skew * sw };
+  if (s?.floorMounted) {
+    const dx = isoX(box.x0, box.y0) - s.ax * k;
+    const dy = isoY(box.x0, box.y0) - s.ay * k;
+    return { w, on, ax, ay, box, rect: { x: dx, y: dy, w: sw, h: sh }, bias: 0.5 };
+  }
   // na parede do fundo, o item fica sempre à frente das fatias da própria parede
   return { w, on, ax, ay, box, rect, bias: on === 'face' ? 100 : 0.5 };
 }

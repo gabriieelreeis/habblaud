@@ -895,15 +895,31 @@ export class Renderer {
     const state = w.kind === 'elevator' ? (this.sim.elevators[this.elevatorVis.indexOf(w)]?.state ?? 0) : 0;
     const s = this.wallSprite(w.kind, variant, state, w.seed);
     if (!s) return null;
+    if (s.floorMounted) {
+      // a cabine do elevador é um mobi: desenhada de uma vez, no chão, em frente à parede
+      const k = s.scale ?? 1;
+      const dx = isoX(o.box.x0, o.box.y0) - s.ax * k;
+      const dy = isoY(o.box.x0, o.box.y0) - s.ay * k;
+      return {
+        paint: () => {
+          const { ctx } = this;
+          if (alpha < 1) ctx.globalAlpha = alpha;
+          ctx.drawImage(s.canvas, dx, dy, s.canvas.width * k, s.canvas.height * k);
+          ctx.globalAlpha = 1;
+        },
+        sig: `${state}|${s.canvas.width}|${s.canvas.height}|${alpha.toFixed(2)}`,
+      };
+    }
     const M = SCRATCH_M;
     const skew = o.on === 'face' ? 0.5 : 0;
     // TV das apresentações: guarda a tela (no plano isométrico) para o clique
     if (w.kind === 'tv' && vis?.room) {
       const r = s.rects?.tv;
       if (r) {
-        const x = o.ax - s.ax + r.x;
-        const y = o.ay - s.ay + r.y + skew * (r.x - s.ax);
-        this.tvRects.set(vis.room.info.id, { x: x - 1, y: y - 1, w: r.w + 2, h: r.h + skew * r.w + 3 });
+        const k = s.scale ?? 1;
+        const x = o.ax - s.ax * k + r.x * k;
+        const y = o.ay - s.ay * k + r.y * k + skew * (r.x - s.ax) * k;
+        this.tvRects.set(vis.room.info.id, { x: x - 1, y: y - 1, w: r.w * k + 2, h: (r.h + skew * r.w) * k + 3 });
       }
     }
     // conteúdo pintado num canvas próprio do item, refeito só quando muda (ou no ritmo da animação dele)

@@ -97,5 +97,5 @@ export function furniChoice(kind: FurnitureKind, variant: string | undefined): H
 
 /** Todos os mobis usados, sem repetição (o que `npm run habbo:furni` baixa e o escritório carrega ao abrir). */
 export function usedFurni(): string[] {
-  return [...new Set([...Object.values(HABBO_FURNI).flatMap((c) => (isSingle(c) ? [c] : Object.values(c)).flatMap(namesOf)), ...usedWall()])].sort();
+  return [...new Set([...Object.values(HABBO_FURNI).flatMap((c) => (isSingle(c) ? [c] : Object.values(c)).flatMap(namesOf)), ...usedWall(), 'exe_elevator'])].sort();
 }

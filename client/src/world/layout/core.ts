@@ -204,7 +204,7 @@ export function layoutLounge(): AreaLayout {
   b.walk(7, 0, 3, 2);
   b.area.door = { x: COL_W + 7, y: SOUTH_Y, w: 3, h: 2 };
 
-  b.wall('tv', 4.5, undefined, { order: 0.4 });
+  b.wall('tv', 4.5, 'wide', { order: 0.4 });
   b.wall('painting', 1.75, undefined, { order: 0.5 });
 
   // sofá de costas para a câmera, de frente para a TV
