@@ -62,6 +62,8 @@ function build(kind: FurnitureKind, variant: string | undefined, state: number, 
   switch (kind) {
     case 'club_decor':
       return O.plantTall('ficus', seed);
+    case 'glass_partition_v':
+      return officeMore('glass_partition', 'v', state, seed) ?? placeholder(kind);
     case 'desk':
       return O.desk(variant, seed);
     case 'desk_back':

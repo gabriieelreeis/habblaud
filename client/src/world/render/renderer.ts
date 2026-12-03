@@ -895,20 +895,37 @@ export class Renderer {
     const state = w.kind === 'elevator' ? (this.sim.elevators[this.elevatorVis.indexOf(w)]?.state ?? 0) : 0;
     const s = this.wallSprite(w.kind, variant, state, w.seed);
     if (!s) return null;
+    if (s.floorMounted) {
+      // a cabine do elevador é um mobi: desenhada de uma vez, no chão, em frente à parede
+      const k = s.scale ?? 1;
+      const dx = isoX(o.box.x0, o.box.y0) - s.ax * k;
+      const dy = isoY(o.box.x0, o.box.y0) - s.ay * k;
+      return {
+        paint: () => {
+          const { ctx } = this;
+          if (alpha < 1) ctx.globalAlpha = alpha;
+          ctx.drawImage(s.canvas, dx, dy, s.canvas.width * k, s.canvas.height * k);
+          ctx.globalAlpha = 1;
+        },
+        sig: `${state}|${s.canvas.width}|${s.canvas.height}|${alpha.toFixed(2)}`,
+      };
+    }
     const M = SCRATCH_M;
     const skew = o.on === 'face' ? 0.5 : 0;
     // TV das apresentações: guarda a tela (no plano isométrico) para o clique
     if (w.kind === 'tv' && vis?.room) {
       const r = s.rects?.tv;
       if (r) {
-        const x = o.ax - s.ax + r.x;
-        const y = o.ay - s.ay + r.y + skew * (r.x - s.ax);
-        this.tvRects.set(vis.room.info.id, { x: x - 1, y: y - 1, w: r.w + 2, h: r.h + skew * r.w + 3 });
+        const k = s.scale ?? 1;
+        const x = o.ax - s.ax * k + r.x * k;
+        const y = o.ay - s.ay * k + r.y * k + skew * (r.x - s.ax) * k;
+        this.tvRects.set(vis.room.info.id, { x: x - 1, y: y - 1, w: r.w * k + 2, h: (r.h + skew * r.w) * k + 3 });
       }
     }
     // conteúdo pintado num canvas próprio do item, refeito só quando muda (ou no ritmo da animação dele)
-    const cw = s.canvas.width + 2 * M;
-    const ch = s.canvas.height + 2 * M;
+    const ks = s.scale ?? 1;
+    const cw = Math.ceil(s.canvas.width * ks) + 2 * M;
+    const ch = Math.ceil(s.canvas.height * ks) + 2 * M;
     let cache = this.overlayCache.get(o);
     // o item é pintado com RASTER amostras por pixel de mundo: a inclinação na parede e o texto saem mais finos
     if (!cache || cache.c.width !== cw * RASTER || cache.c.height !== ch * RASTER) {
@@ -930,6 +947,8 @@ export class Renderer {
       sc.imageSmoothingEnabled = false;
       sc.setTransform(RASTER, 0, 0, RASTER, 0, 0);
       sc.translate(M, M);
+      // o desenho do Habbo tem menos de 1 px de mundo por pixel: tudo é pintado em px da arte
+      sc.scale(ks, ks);
       if (w.kind === 'window') this.paintWindow(sc, s, hour, now, w.seed);
       else this.paintWallItem(sc, vis, w, s, now);
       sc.setTransform(1, 0, 0, 1, 0, 0);
@@ -939,11 +958,11 @@ export class Renderer {
       const { ctx } = this;
       ctx.save();
       if (alpha < 1) ctx.globalAlpha = alpha;
-      if (o.on === 'face') ctx.transform(...shearMatrix(o.ax, o.ay, { ax: s.ax + M, ay: s.ay + M }, skew));
+      if (o.on === 'face') ctx.transform(...shearMatrix(o.ax, o.ay, { ax: s.ax * ks + M, ay: s.ay * ks + M }, skew));
       else {
         // sobre a mureta: o conteúdo opaco centrado logo acima do topo
         const b = s.opaque ?? opaqueBounds(s.canvas);
-        ctx.translate(Math.round(o.ax - (b.x + b.w / 2) - M), Math.round(o.ay - (b.y + b.h) - M));
+        ctx.translate(Math.round(o.ax - (b.x + b.w / 2) * ks - M), Math.round(o.ay - (b.y + b.h) * ks - M));
       }
       ctx.drawImage(c, 0, 0, cw, ch);
       ctx.restore();
@@ -978,6 +997,12 @@ export class Renderer {
         return;
       case 'clock': {
         const r = rects.face;
+        if (r && s.scale) {
+          sc.fillStyle = '#ecebf1';
+          sc.beginPath();
+          sc.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2);
+          sc.fill();
+        }
         if (r) this.safe(() => this.art.drawClock(sc, r, this.date));
         return;
       }
@@ -1072,7 +1097,8 @@ export class Renderer {
         return { x: b.x + 3, y: b.y + 3, w: b.w - 6, h: b.h - 6 };
       })();
     const skew = o.on === 'face' ? 0.5 : 0;
-    return { x: o.ax - s.ax + r.x, y: o.ay - s.ay + r.y + skew * (r.x - s.ax), w: r.w, h: r.h, skew };
+    const k = s.scale ?? 1;
+    return { x: o.ax - s.ax * k + r.x * k, y: o.ay - s.ay * k + r.y * k + skew * (r.x - s.ax) * k, w: r.w * k, h: r.h * k, skew };
   }
 
   /**
@@ -1089,9 +1115,10 @@ export class Renderer {
     const b = s.opaque ?? opaqueBounds(s.canvas);
     const ax = isoX(w.cx, w.baseY);
     const ay = isoY(w.cx, w.baseY, 18);
-    const x = ax - s.ax + b.x;
-    const y = ay - s.ay + b.y + 0.5 * (b.x - s.ax);
-    return { x, y, w: b.w, h: b.h + 0.5 * b.w };
+    const k = s.scale ?? 1;
+    const x = ax - s.ax * k + b.x * k;
+    const y = ay - s.ay * k + b.y * k + 0.5 * (b.x - s.ax) * k;
+    return { x, y, w: b.w * k, h: (b.h + 0.5 * b.w) * k };
   }
 
   /** Luminância média da área de texto da placa (para escolher a cor do texto). */

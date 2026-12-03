@@ -137,6 +137,8 @@ export interface Sprite {
   opaque?: Rect;
   /** Pixels de mundo por pixel do sprite (ausente = 1): arte com o dobro de resolução usa 0,5. */
   scale?: number;
+  /** Item de parede que na verdade é um mobi de chão encostado nela (o elevador do Habbo): a âncora é a do mobi. */
+  floorMounted?: boolean;
 }
 
 /** `front` é desenhado POR CIMA de quem está sentado/dentro (ex.: encosto da cadeira, porta da cabine). */
@@ -177,6 +179,7 @@ export type FurnitureKind =
   | 'trash_bin' // 1x1 lixeira pequena (pode ser bem menor que o tile).
   | 'plant_small' // 1x1 vaso pequeno. variants: 'fern' | 'succulent' | 'flower'
   | 'plant_tall' // 1x1 planta alta (até ~2 tiles de altura). variants: 'palm' | 'ficus' | 'monstera' | 'bonsai'
+  | 'glass_partition_v' // 1x2 divisória de vidro que corre norte-sul (fachadas das pontas do corredor).
   | 'glass_partition' // 1x1 segmento de divisória de vidro sobre base branca (meia-parede + vidro azulado com reflexo). variants: 'h' (corre leste-oeste) | 'v' (corre norte-sul) | 'end' (ponta/coluna)
   | 'binder_shelf' // 1x1 estante alta e estreita com pastas coloridas (azul/laranja/verde) e caixas.
   | 'meeting_table' // 3x2 mesa de reunião/bancada para subagentes.
@@ -257,7 +260,8 @@ export const FURNITURE: Readonly<Record<FurnitureKind, FurnitureDef>> = {
   trash_bin: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   plant_small: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true, variants: ['fern', 'succulent', 'flower'] },
   plant_tall: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true, variants: ['palm', 'ficus', 'monstera', 'bonsai'] },
-  glass_partition: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true, variants: ['h', 'v', 'end'] },
+  glass_partition: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: true, variants: ['h'] },
+  glass_partition_v: { mount: 'floor', footprint: { w: 1, h: 2 }, blocks: true },
   binder_shelf: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   meeting_table: { mount: 'floor', footprint: { w: 3, h: 2 }, blocks: true },
   stool: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: false, seat: true },
@@ -268,7 +272,7 @@ export const FURNITURE: Readonly<Record<FurnitureKind, FurnitureDef>> = {
   clock: { mount: 'wall', footprint: { w: 1, h: 0 }, blocks: false },
   poster: { mount: 'wall', footprint: { w: 1, h: 0 }, blocks: false, variants: ['code', 'coffee', 'rocket', 'cat', 'bug', 'ship_it'] },
   painting: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false },
-  tv: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false },
+  tv: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false, variants: ['room', 'wide'] },
   light_switch: { mount: 'wall', footprint: { w: 1, h: 0 }, blocks: false, variants: ['on', 'off'] },
   elevator: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false, states: 5 },
   door_frame: { mount: 'wall', footprint: { w: 2, h: 0 }, blocks: false },
@@ -286,10 +290,10 @@ export const FURNITURE: Readonly<Record<FurnitureKind, FurnitureDef>> = {
   sofa: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: false, seat: true, variants: ['down', 'up'] },
   armchair: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: false, seat: true, variants: ['up', 'down', 'left', 'right'] },
   coffee_table: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: true },
-  pingpong_table: { mount: 'floor', footprint: { w: 3, h: 2 }, blocks: true },
+  pingpong_table: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: true },
   beanbag: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: false, seat: true, variants: ['red', 'blue', 'yellow', 'green'] },
   arcade: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
-  toilet_stall: { mount: 'floor', footprint: { w: 2, h: 2 }, blocks: true, states: 2 },
+  toilet_stall: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true, states: 2 },
   sink: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   reception_desk: { mount: 'floor', footprint: { w: 3, h: 1 }, blocks: true },
   bench: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: false, seat: true },

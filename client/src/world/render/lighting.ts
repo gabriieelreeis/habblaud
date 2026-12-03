@@ -683,8 +683,9 @@ export class Lighting {
     const s = wallSprites(this.art, 'window', w.variant, 0, w.seed);
     if (!s) return null;
     const o = wallItemOrigin(w, s.base);
+    const k = s.base.scale ?? 1;
     const g = s.base.rects?.glass;
-    return g ? { x: o.x + g.x, w: g.w } : { x: o.x + 3, w: s.base.canvas.width - 6 };
+    return g ? { x: o.x + g.x * k, w: g.w * k } : { x: o.x + 3 * k, w: (s.base.canvas.width - 6) * k };
   }
 
   /** Centro do bulbo da luminária (rects.glow da arte, ou um palpite pela altura). */

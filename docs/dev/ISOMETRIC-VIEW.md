@@ -338,6 +338,26 @@ página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais
 Para trocar um mobi, mude o mapa e rode `npm run habbo:furni`; confira os assentos nas quatro direções. Para voltar ao
 desenho próprio, apague `~/.habblaud/habbo-furni` e rode `npm run docker:up`.
 
+### Mobis em todo o chão
+
+Todo móvel de chão tem mobi (`habbo-furni-map.ts`); o desenho próprio só aparece sem os arquivos. O analisador lê as
+animações (`FurniSpec.animations`): `furniPieces(..., state, tick)` escolhe o quadro de cada camada, como na cabine
+(porta aberta e fechada) e no indicador piscando. O mapa também guarda `rects`: onde o jogo desenha conteúdo vivo, em px
+nativos a partir do ponto de apoio (a tela do monitor da `exe_wrkdesk`, 35x24 em `direction: 4`; a do `arcade_cab`).
+Para achar o retângulo de um monitor novo: monte o mobi ampliado com uma régua e meça. Mudaram de tamanho:
+`glass_partition` (2x1) e `glass_partition_v` (1x2, pontas do corredor), `toilet_stall` (1x1) e `pingpong_table` (2x1,
+Bubble Ping-pong). ### Itens de parede do Habbo
+
+`habbo-wall-map.ts` diz que item do Habbo faz o papel de cada item de parede e onde fica o conteúdo vivo (`rects`, em
+px nativos a partir do canto da arte desinclinada). O arquivo do Habbo vem em perspectiva: `unshearWall` devolve a vista
+de frente (a base sobe 1 px a cada 2 colunas) e o jogo inclina de novo, como faz com qualquer item de parede. O sprite
+sai com `scale` 0,5 e quem lê sprites de parede (`wallItemOrigin`, `bakeItem`, `overlayFor`, `prepOverlay`,
+`signRect`, `paintingRect`, `windowGlass`) multiplica por ele. O relógio cobre o mostrador antes dos ponteiros (o
+mobi já traz ponteiros pintados). A TV tem duas variantes (`room`, a pequena; `wide`, a tela grande do lounge).
+O elevador é a cabine `exe_elevator`: `Sprite.floorMounted` marca o item de parede que é um mobi de chão encostado
+nela, com os estados do jogo (0 a 4) mapeados nos do mobi. Para medir um item novo: `wall2.mts`-style (desinclinar,
+ampliar com régua de 8 px) e anotar o retângulo.
+
 ### Resolução da arte (RASTER)
 
 O mundo continua em 16 px por tile; o que mudou foi quantas amostras cada pixel de mundo tem no desenho. `RASTER`

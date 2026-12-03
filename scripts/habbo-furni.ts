@@ -20,8 +20,9 @@ async function get(url: string): Promise<Response> {
 const missing = usedFurni().filter((name) => !existsSync(join(dir, `${name}.swf`)));
 console.log(`destino: ${dir} (${usedFurni().length} mobis, ${missing.length} por baixar)`);
 if (missing.length) {
-  const data = (await (await get(FURNIDATA)).json()) as { roomitemtypes: { furnitype: { classname: string; revision: number }[] } };
-  const revision = new Map(data.roomitemtypes.furnitype.map((f) => [f.classname.split('*')[0], f.revision]));
+  type Item = { classname: string; revision: number };
+  const data = (await (await get(FURNIDATA)).json()) as { roomitemtypes: { furnitype: Item[] }; wallitemtypes: { furnitype: Item[] } };
+  const revision = new Map([...data.roomitemtypes.furnitype, ...data.wallitemtypes.furnitype].map((f) => [f.classname.split('*')[0], f.revision]));
   for (const name of missing) {
     const rev = revision.get(name);
     if (rev === undefined) throw new Error(`mobi fora do catálogo: ${name}`);

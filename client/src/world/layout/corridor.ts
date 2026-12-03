@@ -15,9 +15,10 @@ export function layoutCorridor(cols: number): AreaLayout {
   const b = new AreaBuilder(CORRIDOR_ID, 'corridor', { x: 0, y: CORRIDOR_Y, w, h: CORRIDOR_H });
   b.floor('concrete', 0, 0, w, CORRIDOR_H, 501);
   // fachadas de vidro nas pontas do corredor (entrada principal a oeste)
-  for (let ly = 0; ly < CORRIDOR_H; ly++) {
-    b.furn('glass_partition', 0, ly, ly === 0 || ly === CORRIDOR_H - 1 ? 'end' : 'v', { order: 0.1 });
-    b.furn('glass_partition', w - 1, ly, ly === 0 || ly === CORRIDOR_H - 1 ? 'end' : 'v', { order: 0.1 });
+  // duas peças de 2 tiles em cada ponta, com a porta no meio (a fileira 2)
+  for (const ly of [0, 3]) {
+    b.furn('glass_partition_v', 0, ly, undefined, { order: 0.1 });
+    b.furn('glass_partition_v', w - 1, ly, undefined, { order: 0.1 });
   }
   b.walk(1, 0, w - 2, CORRIDOR_H);
 

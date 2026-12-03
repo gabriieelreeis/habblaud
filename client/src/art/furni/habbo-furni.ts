@@ -4,8 +4,9 @@
 import type { Dir, FurnitureKind } from '../api';
 import { FURNITURE } from '../api';
 import { decodeBitmap, parseSwf } from '../avatar/habbo-compose';
-import { availableDirection, composeFurni, furniPieces, parseFurni, type FurniSpec, type Pixels } from './habbo-furni-compose';
+import { availableDirection, composeFurni, furniPieces, parseFurni, unshearWall, type FurniSpec, type Pixels } from './habbo-furni-compose';
 import { furniChoice, usedFurni } from './habbo-furni-map';
+import { wallChoice } from './habbo-wall-map';
 
 const BASE = '/habbo-furni/';
 /** O ponto de apoio do mobi fica no centro do primeiro tile: esta distância (px de mundo) abaixo do canto de trás. */
@@ -76,6 +77,8 @@ export const FURNI_SCALE = 0.5;
 
 export interface FurniImages {
   base: FurniLayerImage;
+  /** Áreas de conteúdo vivo, em px da imagem (a mesma da `base`). */
+  rects?: Record<string, { x: number; y: number; w: number; h: number; skew?: number }>;
   front?: FurniLayerImage;
 }
 
@@ -88,30 +91,54 @@ export function furniDirection(kind: FurnitureKind, variant: string | undefined,
 }
 
 /** Um mobi montado numa direção, já reduzido e ancorado no canto de trás do footprint. */
-function assemble(furni: LoadedFurni, wanted: number, splitFront: boolean, lift: number): FurniImages | null {
+function assemble(furni: LoadedFurni, wanted: number, splitFront: boolean, lift: number, state: number, tick: number, color?: number): (FurniImages & { anchor: { x: number; y: number } }) | null {
   const direction = availableDirection(furni.spec, furni.name, wanted);
   const tiles = Math.max(furni.spec.width, furni.spec.length);
-  const frame = composeFurni(furniPieces(furni.spec, furni.name, direction), (s) => furni.bitmaps.get(s) ?? null, splitFront, tiles);
+  const frame = composeFurni(furniPieces(furni.spec, furni.name, direction, 0, 64, color, state, tick), (s) => furni.bitmaps.get(s) ?? null, splitFront, tiles);
   if (!frame) return null;
   const place = (pixels: Pixels): FurniLayerImage => {
     const down = 1 / FURNI_SCALE;
     return { ax: frame.ax, ay: frame.ay - ORIGIN_DOWN * down + lift * down, pixels, scale: FURNI_SCALE };
   };
-  return { base: place(frame.base), front: frame.front && place(frame.front) };
+  return { base: place(frame.base), front: frame.front && place(frame.front), anchor: { x: frame.ax, y: frame.ay } };
 }
 
 /** O desenho do mobi (ou da pilha de mobis) de um móvel, ou null se o móvel não tem mobi ou falta algum arquivo. */
-export function furniImages(kind: FurnitureKind, variant: string | undefined, facing: Dir, source: ReadonlyMap<string, LoadedFurni> = loaded): FurniImages | null {
+export function furniImages(kind: FurnitureKind, variant: string | undefined, facing: Dir, source: ReadonlyMap<string, LoadedFurni> = loaded, state = 0, tick = 0): FurniImages | null {
   const choice = furniChoice(kind, variant);
   if (!choice) return null;
   const wanted = choice.direction ?? furniDirection(kind, variant, facing);
   const parts = [{ name: choice.name, up: 0 }, ...(choice.stack ?? [])].map(({ name, up }) => {
     const furni = source.get(name);
-    return furni ? assemble(furni, wanted, !!FURNITURE[kind].seat, (choice.lift ?? 0) + up) : null;
+    return furni ? assemble(furni, wanted, !!FURNITURE[kind].seat, (choice.lift ?? 0) + up, state, tick, choice.color) : null;
   });
   if (parts.some((p) => !p)) return null;
-  const [first, ...above] = parts as FurniImages[];
-  return above.length ? { base: stackImages([first.base, ...above.map((p) => p.base)]), front: first.front } : first;
+  const [first, ...above] = parts as (FurniImages & { anchor: { x: number; y: number } })[];
+  const rects = choice.rects ? Object.fromEntries(Object.entries(choice.rects).map(([name, r]) => [name, { ...r, x: first.anchor.x + r.x, y: first.anchor.y + r.y }])) : undefined;
+  const base = above.length ? stackImages([first.base, ...above.map((p) => p.base)]) : first.base;
+  return { base, front: first.front, ...(rects ? { rects } : {}) };
+}
+
+/** O item de parede do Habbo de frente (px nativos): âncora no meio da base e as áreas de conteúdo vivo. */
+export function wallImage(kind: FurnitureKind, variant: string | undefined, source: ReadonlyMap<string, LoadedFurni> = loaded): (FurniLayerImage & { rects?: Record<string, { x: number; y: number; w: number; h: number }> }) | null {
+  const choice = wallChoice(kind, variant);
+  const furni = choice && source.get(choice.name);
+  if (!choice || !furni) return null;
+  // direção 4: o item na parede do fundo, que corre da esquerda para a direita
+  const direction = availableDirection(furni.spec, furni.name, 4);
+  const frame = composeFurni(furniPieces(furni.spec, furni.name, direction).filter((p) => !p.shadow), (s) => furni.bitmaps.get(s) ?? null, false);
+  const flat = frame && unshearWall(frame.base, frame.ax, frame.ay);
+  if (!flat) return null;
+  return { ax: flat.ax, ay: flat.ay, pixels: flat.pixels, scale: FURNI_SCALE, ...(choice.rects ? { rects: { ...choice.rects } } : {}) };
+}
+
+/** Estado do elevador do jogo (0 fechado, 1 a 3 abrindo, 4 aberto) para a animação do mobi (0 parado, 2 abrindo, 1 aberto). */
+const ELEVATOR_STATE = [0, 2, 2, 2, 1];
+
+/** A cabine do Elevador Executivo, de frente, no estado do elevador do jogo; `tick` anima a abertura. */
+export function elevatorImage(state: number, tick: number, source: ReadonlyMap<string, LoadedFurni> = loaded): FurniLayerImage | null {
+  const furni = source.get('exe_elevator');
+  return furni ? (assemble(furni, 4, false, 0, ELEVATOR_STATE[Math.max(0, Math.min(4, Math.round(state)))], tick)?.base ?? null) : null;
 }
 
 /** Junta desenhos pelas âncoras, o primeiro embaixo. */

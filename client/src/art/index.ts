@@ -6,6 +6,7 @@
 import { LOOK_KEYS, partsKey, type AgentParts, type AppearanceParts, type LookParts } from '../../../shared/appearance';
 import { hash32 } from '../../../shared/hash';
 import {
+  FURNITURE,
   RASTER,
   TILE,
   type Appearance,
@@ -37,7 +38,7 @@ import { renderIcon } from './icons';
 import { renderIsoFurniture } from './iso/index';
 import { setIsoResolution } from './iso/kit';
 import { renderIsoWall, renderLowWall } from './iso/walls';
-import { FURNI_SCALE, furniImages, type FurniLayerImage } from './furni/habbo-furni';
+import { FURNI_SCALE, elevatorImage, furniImages, wallImage, type FurniLayerImage } from './furni/habbo-furni';
 import { renderDeskTop } from './iso/index';
 import { renderIsoCar } from './iso/car';
 import { isoSeatPlacement } from './iso/seats';
@@ -203,6 +204,13 @@ export function furnitureSprites(kind: FurnitureKind, variant?: string, state?: 
   const n = normalizeFurniture(kind, variant, state, opts.seed);
   const key = `${kind}|${n.variant ?? '-'}|${n.state}|${n.vseed}`;
   return furnCache.get(key, () => {
+    // item de parede do Habbo: de frente, na escala dos mobis; o jogo o inclina na parede
+    const wall = FURNITURE[kind].mount === 'wall' ? wallImage(kind, n.variant) : null;
+    if (wall) {
+      const base = layerSprite(wall);
+      if (wall.rects) base.rects = wall.rects;
+      return { base };
+    }
     const f = renderFurniture(kind, n.variant, n.state, n.vseed);
     return { base: toSprite(f.base, true), front: f.front ? toSprite(f.front, true) : undefined };
   });
@@ -264,10 +272,10 @@ function lampGlow({ pixels }: FurniLayerImage): Rect {
 
 /** O móvel desenhado com o mobi do Habbo, ou null (sem mobi para ele, ou os arquivos não foram baixados). */
 function habboFurniture(kind: FurnitureKind, variant: string | undefined, state: number, seed: number, facing: Dir): FurnitureSprites | null {
-  const images = furniImages(kind, variant, facing);
+  const images = furniImages(kind, variant, facing, undefined, state);
   if (!images) return null;
-  let base = layerSprite(images.base);
-  if (kind === 'desk' || kind === 'desk_back') base = stack(base, atScale(toSprite(renderDeskTop(kind, variant, state, seed).base), FURNI_SCALE));
+  const base = layerSprite(images.base);
+  if (images.rects) base.rects = images.rects;
   if (kind === 'floor_lamp') base.rects = { glow: lampGlow(images.base) };
   return { base, front: images.front && layerSprite(images.front) };
 }
@@ -350,6 +358,10 @@ export function isoWall(style: WallStyle, spec: IsoWallSpec): Sprite {
 export function isoWallSprite(kind: FurnitureKind, _variant: string | undefined, state: number, _seed: number): Sprite | null {
   if (kind !== 'elevator') return null;
   const st = Math.max(0, Math.min(4, Math.round(state)));
+  // a cabine do Habbo: a abertura anima pelo relógio (passos de 60 ms)
+  const tick = st >= 1 && st <= 3 ? Math.floor(Date.now() / 60) % 33 : 0;
+  const habbo = elevatorImage(st, tick);
+  if (habbo) return isoWallCache.get(`elevator-habbo|${st}|${tick}`, () => ({ ...layerSprite(habbo), floorMounted: true }));
   return isoWallCache.get(`elevator|${st}`, () => toSprite(renderTallElevator(st), true));
 }
 
