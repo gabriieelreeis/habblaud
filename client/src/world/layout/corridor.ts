@@ -7,8 +7,6 @@ export const CORRIDOR_ID = 'core:corredor';
 
 const TALL = ['ficus', 'palm', 'monstera', 'bonsai'] as const;
 const SMALL = ['fern', 'succulent', 'flower'] as const;
-/** Passadeira vermelha contínua: um tom claro de pedra parecia uma faixa de parede solta no piso. */
-const RUNNER = '#9c3f47';
 
 export function layoutCorridor(cols: number): AreaLayout {
   const w = cols * COL_W;
@@ -22,8 +20,6 @@ export function layoutCorridor(cols: number): AreaLayout {
     b.furn('glass_partition_v', w - 1, ly, undefined, { order: 0.1, dx: 6 });
   }
   b.walk(1, 0, w - 2, CORRIDOR_H);
-  // passadeira estreita, centrada no corredor
-  b.rug(1.5, 1.95, w - 3, 1.1, RUNNER, 502);
 
   for (let c = 0; c < cols; c++) {
     const x = c * COL_W;

@@ -12,12 +12,13 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **TV do lounge:** sem ninguém na roda, alterna futebol, novela e desenho no lugar das telas de trabalho.
 - **Braços por cima da jaqueta:** a manga do casaco cobre o braço em todas as direções, de pé, andando e sentado.
 - **Prévia do personagem parada:** no editor, o boneco fica de pé, sem andar nem girar sozinho; os botões de girar mudam só a
   direção.
 - **Emendas das paredes:** cantos fechados, sem degrau na capa, sem vão entre salas vizinhas nem ponta de parede oca;
-  as divisórias de vidro seguem a linha das paredes e sumiu a aba de piso além da ponta leste. A passadeira do corredor
-  passou a ser contínua e vermelha.
+  as divisórias de vidro seguem a linha das paredes e sumiu a aba de piso além da ponta leste. Saiu a passadeira cinza do
+  corredor, que parecia uma parede solta.
 
 ### Alterado
 
