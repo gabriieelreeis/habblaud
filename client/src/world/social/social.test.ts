@@ -158,6 +158,20 @@ describe('vida social', () => {
     }
   });
 
+  it('papo na copa com 4: senta nas banquetas da ilha, dos dois lados', () => {
+    const sim = newSim();
+    const clock = { now: T0 };
+    const ids = ['ana', 'caio', 'davi', 'lia'];
+    sim.applySnapshot(snap(ROOMS, ids.map((id, i) => agent(id, i % 2 ? '/b' : '/a', 'idle'))), clock.now);
+    run(sim, clock, 0.3);
+    expect(sim.social.force('kitchen', clock.now, ids)).toHaveLength(4);
+    const g = [...sim.social.gatherings][0];
+    const seats = g.members.map((m) => sim.spots.ofKind('cafe_seat').find((s) => s.id === m.spot)!);
+    expect(seats.map((s) => s.dir).sort()).toEqual(['down', 'down', 'up', 'up']);
+    run(sim, clock, 90, () => g.phase === 'run');
+    expect(g.phase).toBe('run');
+  });
+
   it('jokenpô valendo: o dinheiro só muda de mãos (soma igual) e o placar fecha', () => {
     const sim = newSim();
     const clock = { now: T0 };

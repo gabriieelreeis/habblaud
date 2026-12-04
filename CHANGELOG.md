@@ -10,6 +10,10 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Mudado
+
+- **Copa:** cozinha nova em linha, com coifa, e ilha com banquetas no lugar da mesa comprida.
+
 ### Corrigido
 
 - **Placas das salas:** menores, com o nome em até duas linhas, e as bolinhas das contas dentro da placa (uma caía no

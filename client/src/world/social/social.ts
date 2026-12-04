@@ -479,8 +479,8 @@ export class Social {
   }
 
   /**
-   * Mesa da copa: pares de cadeiras frente a frente (mesa comprida: norte/sul; mesinhas: oeste/leste).
-   * Para 3–4, dois pares vizinhos da mesa comprida.
+   * Mesa da copa: pares de cadeiras frente a frente (mesa ilha: norte/sul; mesinhas: oeste/leste).
+   * Para 3–4, dois pares vizinhos da ilha.
    */
   private kitchenSeats(n: number, free: (s: SpotDef) => boolean, rng: () => number): SeatPlan | null {
     const seats = this.sim.spots.ofKind('cafe_seat').filter((s) => s.areaId === CAFE_ID);
@@ -488,7 +488,7 @@ export class Social {
     const pairs: SpotDef[][] = [];
     for (const s of seats) {
       if (s.dir === 'down') {
-        const o = at(s.tx, s.ty + 3, 'up');
+        const o = at(s.tx, s.ty + 2, 'up');
         if (o) pairs.push([s, o]);
       } else if (s.dir === 'right') {
         const o = at(s.tx + 2, s.ty, 'left');
