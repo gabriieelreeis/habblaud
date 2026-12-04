@@ -201,13 +201,22 @@ export function libraryOf(map: ReadonlyMap<string, string>, part: FigurePart): s
 // ---------------------------------------------------------------------------- montagem
 
 /** De trás para a frente. A ordem foi conferida pixel a pixel contra o serviço de imagens do Habbo. */
-const ORDER = 'li lc bd sh lg ch lh ls wa ca cp cc hd fc ey hrb hr fa ea ha he rh rs rc ri'.split(' ');
+const ORDER = 'li bd sh lg ch lh ls lc wa ca cp cc hd fc ey hrb hr fa ea ha he rh rs rc ri'.split(' ');
 
 /** Sentado e de frente, o sapato fica por cima do resto das pernas e dos braços de trás. */
 const ORDER_SITTING_FRONT = ORDER.flatMap((t) => (t === 'sh' ? [] : t === 'rs' ? [t, 'sh'] : [t]));
 
+/** Direções 4, 5 e 6 são o espelho de 2, 1 e 0, com o lado esquerdo e o direito trocados. */
+const MIRRORED_SIDE: Record<string, string> = { lh: 'rh', rh: 'lh', ls: 'rs', rs: 'ls', lc: 'rc', rc: 'lc', li: 'ri', ri: 'li' };
+
+/** De costas e levemente de lado (direção 7), o casaco cobre o alto do braço direito. */
+const ORDER_BACK = ORDER.flatMap((t) => (t === 'wa' ? ['rh', 'rs', 'rc', t] : t === 'rh' || t === 'rs' || t === 'rc' ? [] : [t]));
+
 export function drawOrder(action: HabboAction, direction: number): readonly string[] {
-  return action === 'sit' && (direction === 2 || direction === 4) ? ORDER_SITTING_FRONT : ORDER;
+  if (direction === 7) return ORDER_BACK;
+  const order = action === 'sit' && (direction === 2 || direction === 4) ? ORDER_SITTING_FRONT : ORDER;
+  // nas direções espelhadas os lados trocam também na ordem: o braço de trás continua atrás
+  return direction >= 4 && direction <= 6 ? order.map((t) => MIRRORED_SIDE[t] ?? t) : order;
 }
 
 export interface Layer extends Pixels {
@@ -218,8 +227,6 @@ export interface Layer extends Pixels {
 /** Camada de um asset de uma biblioteca já lida e decodificada, ou null se ela não tiver esse desenho. */
 export type LayerSource = (library: string, asset: string) => Layer | null;
 
-/** Direções 4, 5 e 6 são o espelho de 2, 1 e 0, com o lado esquerdo e o direito trocados. */
-const MIRRORED_SIDE: Record<string, string> = { lh: 'rh', rh: 'lh', ls: 'rs', rs: 'ls', lc: 'rc', rc: 'lc', li: 'ri', ri: 'li' };
 
 const LEFT_ARM: ReadonlySet<string> = new Set(['lh', 'ls', 'lc', 'li']);
 const RIGHT_ARM: ReadonlySet<string> = new Set(['rh', 'rs', 'rc', 'ri']);

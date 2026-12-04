@@ -7,8 +7,6 @@ export const CORRIDOR_ID = 'core:corredor';
 
 const TALL = ['ficus', 'palm', 'monstera', 'bonsai'] as const;
 const SMALL = ['fern', 'succulent', 'flower'] as const;
-/** Passadeira: uma família de cor só (azul-acinzentado discreto), com leve variação de tom. */
-const RUNNERS = ['#8b9bb0', '#8597ab', '#909fb3'] as const;
 
 export function layoutCorridor(cols: number): AreaLayout {
   const w = cols * COL_W;
@@ -17,8 +15,9 @@ export function layoutCorridor(cols: number): AreaLayout {
   // fachadas de vidro nas pontas do corredor (entrada principal a oeste)
   // duas peças de 2 tiles em cada ponta, com a porta no meio (a fileira 2)
   for (const ly of [0, 3]) {
-    b.furn('glass_partition_v', 0, ly, undefined, { order: 0.1 });
-    b.furn('glass_partition_v', w - 1, ly, undefined, { order: 0.1 });
+    // rentes à linha das paredes laterais, não no meio do tile
+    b.furn('glass_partition_v', 0, ly, undefined, { order: 0.1, dx: -6 });
+    b.furn('glass_partition_v', w - 1, ly, undefined, { order: 0.1, dx: 6 });
   }
   b.walk(1, 0, w - 2, CORRIDOR_H);
 
@@ -48,8 +47,6 @@ export function layoutCorridor(cols: number): AreaLayout {
     }
     // planta alta onde as paredes das salas se encontram (uma coluna sim, outra não)
     if (!last && c % 2 === 1) b.furn('plant_tall', x + 15, 4, TALL[(c + 1) % TALL.length], { order: 0.5 });
-    // passadeira estreita (um trecho por coluna), centrada no corredor
-    b.rug(x + 2, 1.95, COL_W - 4, 1.1, RUNNERS[c % RUNNERS.length], 502 + c);
     // pontos de conversa no meio do corredor
     b.spot('talk', x + 5, 2, 'right', { group: `talk:corredor:${c}`, dx: -1 });
     b.spot('talk', x + 6, 2, 'left', { group: `talk:corredor:${c}`, dx: 1 });

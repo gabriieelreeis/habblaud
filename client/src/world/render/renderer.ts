@@ -3,6 +3,7 @@
 // entidades (personagens, telas, itens de parede animados), cada uma com os pixels escondidos onde o cenário fica na
 // frente dela -> luz/escuridão -> ícones. O cenário nunca é redesenhado por causa de quem passa. A passada em espaço de
 // tela (texto nítido) fica em overlay.ts. Tudo aqui é desenhado no plano isométrico; a câmera só amplia e desloca.
+import { PROGRAM_SEED } from '../social/gathering';
 import { TILE, type ArtModule, type CharacterFrameRequest, type IconName, type ScreenMode, type Sprite } from '../../art/api';
 import type { SeasonalTheme, WorldOptions } from '../api';
 import type { TvState } from '../../../../shared/presentation';
@@ -106,7 +107,8 @@ export interface HeadInfo {
   depth: number;
 }
 
-const TV_MODES: ScreenMode[] = ['browser', 'idle', 'chat', 'code'];
+/** Quanto cada programa fica no ar na TV do lounge quando ninguém escolheu um. */
+const TV_PROGRAM_MS = 20_000;
 
 /**
  * Boca do balde de pipoca (px relativos à âncora do personagem isométrico) na pose 'wait' sentada, por direção — segue
@@ -1018,10 +1020,10 @@ export class Renderer {
           this.safe(() => this.drawRoomTv(sc, r, vis.room!.info.tv?.state ?? 'off', this.sim.tvAudience.roomId === vis.room!.info.id, now, w.seed));
           return;
         }
-        // roda na TV do lounge: o programa escolhido (futebol, novela, desenho) ou o videogame
+        // TV do lounge: o programa ou o videogame da roda; sem roda, os programas se alternam
         const live = this.sim.social.tvScreen();
-        const mode = live ? live.mode : TV_MODES[Math.floor(now / 9000) % TV_MODES.length];
-        const seed = live ? live.seed : w.seed;
+        const mode = live ? live.mode : 'show';
+        const seed = live ? live.seed : Math.floor(now / TV_PROGRAM_MS) % Object.keys(PROGRAM_SEED).length;
         this.safe(() => this.art.drawScreen(sc, r, mode, now, seed));
         return;
       }

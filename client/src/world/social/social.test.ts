@@ -1,5 +1,6 @@
 // Integração da vida social com a simulação (sem DOM): rodas que se formam sozinhas, quem é chamado
 // de volta ao trabalho, apostas, moedinhas pelo trabalho e quem espera shell.
+import { layoutLounge } from '../layout/core';
 import { describe, expect, it } from 'vitest';
 import type { AgentInfo, OfficeSnapshot, RoomInfo } from '../../../../shared/types';
 import type { Appearance, ArtModule, RoomTheme } from '../../art/api';
@@ -137,6 +138,24 @@ describe('vida social', () => {
     run(sim, clock, 30, () => caio.atSpot === caio.homeSpot && !caio.step && !caio.queue.length);
     expect(caio.atSpot).toBe(caio.homeSpot);
     expect(sim.chars.get('ana')!.gathering).toBe(g);
+  });
+
+  it('TV grande do lounge: a plateia senta no sofá de frente para ela e a tela passa o programa da roda', () => {
+    const sim = newSim();
+    const clock = { now: T0 };
+    sim.applySnapshot(snap(ROOMS, [agent('ana', '/a', 'idle'), agent('caio', '/b', 'idle')]), clock.now);
+    run(sim, clock, 0.3);
+    const lounge = layoutLounge();
+    expect(lounge.wallItems.find((w) => w.kind === 'tv')?.variant).toBe('wide');
+    expect(sim.social.tvScreen()).toBeNull();
+    sim.social.force('tv', clock.now, ['ana', 'caio']);
+    const g = [...sim.social.gatherings][0];
+    run(sim, clock, 60, () => g.phase === 'run');
+    expect(sim.social.tvScreen()?.mode).toBe('show');
+    for (const m of g.members) {
+      const seat = lounge.spots.find((s) => s.id === m.spot);
+      expect([seat?.kind, seat?.dir]).toEqual(['sofa', 'up']);
+    }
   });
 
   it('jokenpô valendo: o dinheiro só muda de mãos (soma igual) e o placar fecha', () => {

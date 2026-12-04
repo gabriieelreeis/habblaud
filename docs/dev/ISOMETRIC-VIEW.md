@@ -117,6 +117,8 @@ Os segmentos do layout continuam os mesmos (`face`, `south`, `cap`) e viram:
   no rodapé antigo (`y + 32`). As duas linhas da face antiga viram chão de corredor na frente dela.
 - `cap` vertical do lado oeste da área: parede alta voltada para o leste. Do lado leste: mureta baixa.
 - `south` e `cap` horizontal: mureta baixa (`LOW_WALL_H` = 10 px), as "paredes da frente cortadas".
+- Todas têm espessura `WALL_T` e ficam dentro do retângulo da área, com as laterais rentes às bordas; cada quadrado de
+  canto é de uma parede só (`wall-plan.test.ts`).
 - Vãos de porta (`doorways`) saem vazados até `DOOR_H` (58 px), com batentes.
 
 Cada parede vira um sprite (`art.isoWall`) cortado em fatias de 1 tile, cada fatia com a sua caixa. Quadros, pôsteres

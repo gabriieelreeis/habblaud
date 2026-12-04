@@ -132,3 +132,25 @@ describe('montagem', () => {
     expect([...order].sort()).toEqual([...drawOrder('std', 2)].sort());
   });
 });
+
+describe('ordem das mangas do casaco', () => {
+  const at = (direction: number, type: string) => drawOrder('std', direction).indexOf(type);
+
+  it('cada manga do casaco vem depois do braço, também sentado', () => {
+    for (const action of ['std', 'sit'] as const) {
+      for (let direction = 0; direction < 8; direction++) {
+        const order = drawOrder(action, direction);
+        for (const side of ['l', 'r']) expect(order.indexOf(`${side}c`), `${action} ${direction} ${side}`).toBeGreaterThan(order.indexOf(`${side}h`));
+        expect(new Set(order).size).toBe(order.length);
+      }
+    }
+  });
+
+  it('o braço de trás fica atrás do casaco e o da frente na frente, inclusive nas direções espelhadas', () => {
+    expect(at(2, 'lc')).toBeLessThan(at(2, 'cc'));
+    expect(at(2, 'rc')).toBeGreaterThan(at(2, 'cc'));
+    expect(at(4, 'rc')).toBeLessThan(at(4, 'cc'));
+    expect(at(4, 'lc')).toBeGreaterThan(at(4, 'cc'));
+    expect(at(7, 'rc')).toBeLessThan(at(7, 'cc'));
+  });
+});
