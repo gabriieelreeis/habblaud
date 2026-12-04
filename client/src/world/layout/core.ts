@@ -63,6 +63,9 @@ export function layoutReception(): AreaLayout {
 
   // aberta para o corredor: divisórias de vidro nas pontas
   for (const lx of [1, 3, 11, 13]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
+  // muretas que fecham o meio tile entre o vidro e as paredes laterais
+  b.south(0.5, 0.5, 11, wall);
+  b.south(15, 0.5, 11, wall);
   b.walk(1, 2, 14, 10);
   b.spot('talk', 6, 9, 'right', { group: 'talk:recepcao', dx: -1 });
   b.spot('talk', 7, 9, 'left', { group: 'talk:recepcao', dx: 1 });
@@ -181,6 +184,8 @@ export function layoutCafe(): AreaLayout {
 
   // aberta para o corredor com vidro
   for (const lx of [1, 3, 5, 10, 12]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
+  b.south(0.5, 0.5, 11, wall);
+  b.south(14, 1.5, 11, wall);
   b.walk(1, 2, 14, 10);
   b.spot('talk', 7, 9, 'right', { group: 'talk:copa', dx: -1 });
   b.spot('talk', 8, 9, 'left', { group: 'talk:copa', dx: 1 });

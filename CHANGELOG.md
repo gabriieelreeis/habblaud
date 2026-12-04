@@ -10,6 +10,12 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Emendas das paredes:** cantos fechados, sem degrau na capa, sem vão entre salas vizinhas nem ponta de parede oca;
+  as divisórias de vidro seguem a linha das paredes e sumiu a aba de piso além da ponta leste. A passadeira do corredor
+  passou a ser contínua e vermelha.
+
 ### Alterado
 
 - **Mobis do Habbo em resolução cheia:** os móveis passam a usar a arte de 64 px baixada do Habbo sem redução prévia; o

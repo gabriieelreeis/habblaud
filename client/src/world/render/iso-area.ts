@@ -6,6 +6,7 @@ import { FLOOR_MATRIX, LOW_WALL_H, WALL_H, WALL_T, isoBounds, isoX, isoY, wallSl
 import type { AreaLayout } from '../layout/types';
 import type { SeasonalTheme } from '../api';
 import type { WorldAssets } from '../assets';
+import { NORTH_Y } from '../constants';
 import { seasonalWallStyle } from './seasonal';
 import { wallPlan } from './wall-plan';
 import { pickWallArt, toWallVis, wallSprites, type FurnVis, type WallVis } from './scene';
@@ -174,6 +175,8 @@ export function buildIsoArea(art: ArtModule, layout: AreaLayout, floorSrc: HTMLC
       wctx.fillRect(seg.x, seg.y, seg.w, 2 * TILE);
     }
   }
+  // atrás da face das salas do norte não há prédio: sem piso ali, senão sobra uma aba além da ponta leste
+  if (r.y === NORTH_Y) wctx.clearRect(px.x, px.y, px.w, 2 * TILE - WALL_T);
   const pf = projectFloor(world, px.x, px.y, px.w, px.h);
 
   // ---- paredes
