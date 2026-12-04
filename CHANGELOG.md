@@ -12,6 +12,7 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Braços por cima da jaqueta:** a manga do casaco cobre o braço em todas as direções, de pé, andando e sentado.
 - **Prévia do personagem parada:** no editor, o boneco fica de pé, sem andar nem girar sozinho; os botões de girar mudam só a
   direção.
 - **Emendas das paredes:** cantos fechados, sem degrau na capa, sem vão entre salas vizinhas nem ponta de parede oca;
