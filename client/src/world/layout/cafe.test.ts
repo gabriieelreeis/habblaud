@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { layoutCafe } from './core';
+import { furnitureFacing } from './facing';
 
 describe('copa', () => {
   const area = layoutCafe();
@@ -16,5 +17,6 @@ describe('copa', () => {
     const stools = area.furniture.filter((f) => f.kind === 'stool');
     expect(stools).toHaveLength(12);
     expect(stools.every((f) => f.variant === 'bar')).toBe(true);
+    for (const stool of stools) expect(furnitureFacing(area, stool)).toBe(stool.ty - area.rect.y === 5 ? 'down' : 'up');
   });
 });
