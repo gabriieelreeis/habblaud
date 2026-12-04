@@ -610,17 +610,30 @@ const NOTE = {
   completed: ['#9be59b', '#b8efb0'],
 } as const;
 
+const BOARD_W = 40;
+
 export function drawBoard(ctx: Ctx, r: Rect, items: readonly { status: 'pending' | 'in_progress' | 'completed' }[], t: number): void {
-  const x = Math.round(r.x);
-  const y = Math.round(r.y);
-  const w = Math.round(r.w);
-  const h = Math.round(r.h);
-  clipTo(x, y, w, h);
+  // o kanban é desenhado numa grade de ~40 px de largura e ampliado até a área do quadro
+  const k = Math.max(1, r.w / BOARD_W);
+  const x = 0;
+  const y = 0;
+  const w = Math.floor(r.w / k);
+  const h = Math.floor(r.h / k);
+  const left = Math.round(r.x);
+  const top = Math.round(r.y);
+  clipTo(left, top, Math.round(r.w), Math.round(r.h));
+  fill(ctx, left, top, Math.round(r.w), Math.round(r.h), '#fbfcfd');
+  // retângulo da grade -> pixels inteiros da área
+  const cell = (cx: number, cy: number, cw: number, ch: number, c: string) => {
+    const px = Math.round(cx * k);
+    const py = Math.round(cy * k);
+    fill(ctx, left + px, top + py, Math.round((cx + cw) * k) - px, Math.round((cy + ch) * k) - py, c);
+  };
   const colW = Math.floor(w / 3);
   const header = ['#f2b33d', '#3f7fd8', '#3fae5c'];
   for (let c = 0; c < 3; c++) {
-    fill(ctx, x + c * colW + 1, y, colW - 2, 1, header[c]);
-    if (c > 0) fill(ctx, x + c * colW - 1, y + 2, 1, h - 3, '#e1e6ec');
+    cell(x + c * colW + 1, y, colW - 2, 1, header[c]);
+    if (c > 0) cell(x + c * colW - 1, y + 2, 1, h - 3, '#e1e6ec');
   }
   const order = ['pending', 'in_progress', 'completed'] as const;
   const per = colW >= 11 ? 2 : 1;
@@ -633,16 +646,16 @@ export function drawBoard(ctx: Ctx, r: Rect, items: readonly { status: 'pending'
     const ny = y + 2 + Math.floor(k / per) * 4;
     if (ny + 3 > y + h) {
       // Excesso: pontinhos no rodapé da coluna.
-      if (k % per === 0) fill(ctx, x + c * colW + Math.floor(colW / 2) - 1, y + h - 1, 3, 1, '#9aa4b2');
+      if (k % per === 0) cell(x + c * colW + Math.floor(colW / 2) - 1, y + h - 1, 3, 1, '#9aa4b2');
       continue;
     }
     const pal = NOTE[it.status];
     const col = pal[k % 2];
-    fill(ctx, nx, ny, 4, 3, col);
-    fill(ctx, nx, ny + 2, 4, 1, mix(col, '#7a6a4a', 0.25));
-    fill(ctx, nx + 1, ny + 1, 2, 1, mix(col, '#2b2f3b', 0.35));
-    if (it.status === 'completed') fill(ctx, nx + 3, ny, 1, 1, '#2e8a46');
-    if (it.status === 'in_progress' && Math.floor(t / 600 + k) % 2 === 0) fill(ctx, nx, ny, 4, 1, '#e8f6ff');
+    cell(nx, ny, 4, 3, col);
+    cell(nx, ny + 2, 4, 1, mix(col, '#7a6a4a', 0.25));
+    cell(nx + 1, ny + 1, 2, 1, mix(col, '#2b2f3b', 0.35));
+    if (it.status === 'completed') cell(nx + 3, ny, 1, 1, '#2e8a46');
+    if (it.status === 'in_progress' && Math.floor(t / 600 + k) % 2 === 0) cell(nx, ny, 4, 1, '#e8f6ff');
   }
 }
 

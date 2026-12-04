@@ -882,7 +882,7 @@ export class Renderer {
   }
 
   /** Item de parede animado: pintado de frente num canvas próprio e inclinado no plano da parede. */
-  private overlayCache = new WeakMap<WallOverlay, { c: HTMLCanvasElement; ctx: CanvasRenderingContext2D; key: string; at: number }>();
+  private overlayCache = new WeakMap<WallOverlay, { c: HTMLCanvasElement; ctx: CanvasRenderingContext2D; key: string | null; at: number }>();
 
   /** Sprite de um item de parede na visão isométrica (o elevador alto, quando a arte tem). */
   private wallSprite(kind: WallVis['kind'], variant: string | undefined, state: number, seed: number): Sprite | null {
@@ -934,7 +934,7 @@ export class Renderer {
       const c = document.createElement('canvas');
       c.width = cw * RASTER;
       c.height = ch * RASTER;
-      cache = { c, ctx: c.getContext('2d')!, key: '', at: -1e9 };
+      cache = { c, ctx: c.getContext('2d')!, key: null, at: -1e9 };
       this.overlayCache.set(o, cache);
     }
     const key = this.overlayKey(w, vis, variant, state, hour);
