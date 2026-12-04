@@ -69,6 +69,9 @@ export function furnitureFacing(area: AreaLayout, f: FurniturePlacement): Dir {
       return 'down';
     case 'bench':
       return 'down';
+    case 'stool':
+      // a banqueta de bar tem encosto: olha para onde senta quem a usa; a redonda não tem lado
+      return f.variant === 'bar' ? (area.spots.find((s) => s.furnitureId === f.id)?.dir ?? 'down') : 'down';
     case 'beanbag':
       // a variante é a cor: a direção vem do lugar que usa o pufe
       return area.spots.find((s) => s.furnitureId === f.id)?.dir ?? 'down';

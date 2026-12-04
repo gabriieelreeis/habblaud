@@ -12,7 +12,8 @@ do meio (0.**3**.0).
 
 ### Mudado
 
-- **Copa:** cozinha nova em linha, com coifa, e ilha com banquetas no lugar da mesa comprida.
+- **Copa:** cozinha nova em linha, com coifa, e ilha com banquetas, viradas para ela, no lugar da mesa
+  comprida.
 
 ### Corrigido
 
