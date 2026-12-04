@@ -12,6 +12,8 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Quadro branco:** voltou a mostrar o kanban das tarefas da sala sobre o quadro do Habbo.
+- **Placa das salas:** a lousa atrás do nome voltou a ser desenhada.
 - **TV do lounge:** sem ninguém na roda, alterna futebol, novela e desenho no lugar das telas de trabalho.
 - **Braços por cima da jaqueta:** a manga do casaco cobre o braço em todas as direções, de pé, andando e sentado.
 - **Prévia do personagem parada:** no editor, o boneco fica de pé, sem andar nem girar sozinho; os botões de girar mudam só a
