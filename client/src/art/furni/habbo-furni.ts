@@ -129,7 +129,7 @@ export function wallImage(kind: FurnitureKind, variant: string | undefined, sour
   const frame = composeFurni(furniPieces(furni.spec, furni.name, direction).filter((p) => !p.shadow), (s) => furni.bitmaps.get(s) ?? null, false);
   const flat = frame && unshearWall(frame.base, frame.ax, frame.ay);
   if (!flat) return null;
-  return { ax: flat.ax, ay: flat.ay, pixels: flat.pixels, scale: FURNI_SCALE, ...(choice.rects ? { rects: { ...choice.rects } } : {}) };
+  return { ax: flat.ax, ay: flat.ay, pixels: flat.pixels, scale: FURNI_SCALE * (choice.shrink ?? 1), ...(choice.rects ? { rects: { ...choice.rects } } : {}) };
 }
 
 /** Estado do elevador do jogo (0 fechado, 1 a 3 abrindo, 4 aberto) para a animação do mobi (0 parado, 2 abrindo, 1 aberto). */

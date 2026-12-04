@@ -7,6 +7,8 @@ import type { FurnitureKind } from '../api';
 export interface HabboWallChoice {
   name: string;
   rects?: Readonly<Record<string, { x: number; y: number; w: number; h: number }>>;
+  /** Fração do tamanho normal do mobi. */
+  shrink?: number;
 }
 
 type Choice = HabboWallChoice | Readonly<Record<string, HabboWallChoice>>;
@@ -19,7 +21,7 @@ export const HABBO_WALL: Partial<Record<FurnitureKind, Choice>> = {
     wide: { name: 'army15_largescreen', rects: { tv: { x: 6, y: 66, w: 109, h: 71 } } },
   },
   whiteboard: { name: 'school_chalkboard2', rects: { board: { x: 9, y: 68, w: 112, h: 68 } } },
-  sign: { name: 'school_chalkboard', rects: { sign: { x: 9, y: 68, w: 112, h: 70 } } },
+  sign: { name: 'school_chalkboard', shrink: 0.55, rects: { sign: { x: 9, y: 68, w: 112, h: 70 } } },
   mirror: { name: 'wallmirror', rects: { glass: { x: 8, y: 17, w: 17, h: 41 } } },
   painting: { name: 'attic15_painting' },
   shelf_wall: { name: 'waasa_wall_shelf2' },
