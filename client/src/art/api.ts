@@ -183,7 +183,7 @@ export type FurnitureKind =
   | 'glass_partition' // 1x1 segmento de divisória de vidro sobre base branca (meia-parede + vidro azulado com reflexo). variants: 'h' (corre leste-oeste) | 'v' (corre norte-sul) | 'end' (ponta/coluna)
   | 'binder_shelf' // 1x1 estante alta e estreita com pastas coloridas (azul/laranja/verde) e caixas.
   | 'meeting_table' // 3x2 mesa de reunião/bancada para subagentes.
-  | 'stool' // 1x1 assento simples (banqueta). Personagem pode sentar em qualquer direção.
+  | 'stool' // 1x1 assento simples (banqueta). Personagem pode sentar em qualquer direção. variants: 'plain' | 'bar' (da copa).
   | 'floor_lamp' // 1x1 luminária de chão. rects.glow = centro da luz.
   | 'water_cooler' // 1x1 bebedouro com galão azul. Uso: personagem fica ao SUL, virado para cima.
   // --- montados na parede norte (mount: 'wall')
@@ -222,7 +222,7 @@ export type FurnitureKind =
   | 'reception_desk' // 3x1 balcão de recepção.
   | 'bench' // 2x1 banco de espera (assento, olhando para baixo).
   // --- enfeites
-  | 'club_decor'; // 1x1 enfeite. variants: 'totem' | 'butler' | 'chocomaster' (mobis do Habbo; sem eles, uma planta).
+  | 'club_decor'; // 1x1 enfeite. variants: 'totem' | 'butler' | 'chocomaster' | 'stove' (mobis do Habbo; sem eles, uma planta).
 
 export interface FurnitureDef {
   mount: 'floor' | 'wall';
@@ -264,7 +264,7 @@ export const FURNITURE: Readonly<Record<FurnitureKind, FurnitureDef>> = {
   glass_partition_v: { mount: 'floor', footprint: { w: 1, h: 2 }, blocks: true },
   binder_shelf: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   meeting_table: { mount: 'floor', footprint: { w: 3, h: 2 }, blocks: true },
-  stool: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: false, seat: true },
+  stool: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: false, seat: true, variants: ['plain', 'bar'] },
   floor_lamp: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   water_cooler: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   whiteboard: { mount: 'wall', footprint: { w: 3, h: 0 }, blocks: false },
@@ -297,7 +297,7 @@ export const FURNITURE: Readonly<Record<FurnitureKind, FurnitureDef>> = {
   sink: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true },
   reception_desk: { mount: 'floor', footprint: { w: 3, h: 1 }, blocks: true },
   bench: { mount: 'floor', footprint: { w: 2, h: 1 }, blocks: false, seat: true },
-  club_decor: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true, variants: ['totem', 'butler', 'chocomaster'] },
+  club_decor: { mount: 'floor', footprint: { w: 1, h: 1 }, blocks: true, variants: ['totem', 'butler', 'chocomaster', 'stove'] },
 };
 
 export type FloorKind =
