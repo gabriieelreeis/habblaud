@@ -64,7 +64,7 @@ export const DYNAMIC_WALL: ReadonlySet<FurnitureKind> = new Set<FurnitureKind>([
 
 /** Quanto (px) os itens sobem na parede alta: a arte deles foi feita para a face antiga, de 2 tiles. */
 export function wallLift(kind: FurnitureKind): number {
-  if (kind === 'sign') return 28;
+  if (kind === 'sign') return 38;
   if (kind === 'elevator') return 0;
   if (kind === 'light_switch') return 6;
   return 18;

@@ -12,6 +12,8 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Placas das salas:** menores, com o nome em até duas linhas, e as bolinhas das contas dentro da placa (uma caía no
+  canto do quadro).
 - **Quadro branco:** voltou a mostrar o kanban das tarefas da sala sobre o quadro do Habbo.
 - **Placa das salas:** a lousa atrás do nome voltou a ser desenhada.
 - **TV do lounge:** sem ninguém na roda, alterna futebol, novela e desenho no lugar das telas de trabalho.
