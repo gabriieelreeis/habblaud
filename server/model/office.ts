@@ -99,6 +99,7 @@ export interface OfficeDeps {
 /** O que o transcript sabe sobre o agente (aplicado de uma vez). */
 export interface TranscriptSummary {
   title?: string;
+  subagentRole?: string;
   tasks: TaskItem[];
   stats: AgentStats;
   model?: string;
@@ -762,7 +763,12 @@ export class Office {
       else info[k] = v;
       changed = true;
     };
-    if (info.kind === 'main') set('title', t.title);
+    if (info.kind === 'main') {
+      set('title', t.title);
+      if (changed) this.recomputeRoomNames();
+    } else if (t.subagentRole !== undefined) {
+      set('role', t.subagentRole);
+    }
     set('tasks', t.tasks.map((x) => ({ ...x })));
     set('stats', { ...t.stats });
     set('model', t.model);
