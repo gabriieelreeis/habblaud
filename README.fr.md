@@ -11,7 +11,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.es.md">Español</a> · <b>Français</b></p>
 
-> **Fork ReisCorp :** ce guide installe la branche `reiscorp/local` de [gabriieelreeis/habblaud](https://github.com/gabriieelreeis/habblaud), la version utilisée dans le bureau ReisCorp. Voir [Ce qui change dans notre fork](#ce-qui-change-dans-notre-fork).
+> **Fork ReisCorp :** ce guide installe la branche `reiscorp/local` de [gabriieelreeis/habblaud](https://github.com/gabriieelreeis/habblaud), la version utilisée dans le bureau ReisCorp. Voir [Ce qui change dans notre fork](#ce-qui-est-différent-dans-ce-fork).
 
 <p align="center">
   <img alt="Node.js 22.12+" src="https://img.shields.io/badge/node-%E2%89%A522.12-5fa04e?logo=node.js&logoColor=white" />
@@ -45,7 +45,9 @@ aucun identifiant et ne fait aucun appel externe.
 
 - [À quoi ça ressemble](#à-quoi-ça-ressemble)
 - [Installation](#installation)
-- [Ce qui change dans notre fork](#ce-qui-change-dans-notre-fork)
+- [Ce qui est différent dans ce fork](#ce-qui-est-différent-dans-ce-fork)
+- [Détails du fork](#détails-du-fork)
+- [Art tiers et marques](#art-tiers-et-marques)
 - [Mode d'emploi](#mode-demploi)
 - [Comptes et utilisation (5 heures et semaine)](#comptes-et-utilisation-5-heures-et-semaine)
 - [Configuration](#configuration)
@@ -130,11 +132,101 @@ l'immeuble ne garde pas de trous et rétrécit tout seul.
 
 > Les images ci-dessus utilisent le **mode démonstration** (projets, personnes et comptes fictifs).
 
+## Ce qui est différent dans ce fork
+
+Voici le **fork ReisCorp** d'[Habblaud](https://github.com/marmottajr/habblaud) (MIT), maintenu sur
+[gabriieelreeis/habblaud](https://github.com/gabriieelreeis/habblaud), branche `reiscorp/local`. Il lit les mêmes données
+(Claude Code, Codex et OpenCode) et parle le même protocole d'Habblaud World ; ce qui change, c'est l'aspect du bureau et
+une série d'extras. Il suit la ligne 1.0.x du projet d'origine et **n'inclut pas la v1.0.7 de l'original**
+([ce que cela laisse de côté](#ce-que-loriginal-a-et-que-ce-fork-na-pas-encore)).
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/editor.gif" alt="Animation de l'éditeur d'apparence : changement de cheveux, chemise, pantalon et chaussures onglet par onglet, puis le bouton Aléatoire, avec l'aperçu du personnage qui change" /></td>
+    <td width="50%"><img src="docs/screenshots/editor-mobile.png" alt="L'éditeur d'apparence sur téléphone : aperçu immobile du personnage, genre, onglets de pièces, couleurs et grille du catalogue Habbo" /></td>
+  </tr>
+  <tr>
+    <td><b>Éditeur d'apparence par pièces.</b> Le crayon du tiroir de l'agent ouvre des onglets visage, cheveux, chapeau, lunettes, veste, chemise,
+    pantalon, chaussures et plus, avec des couleurs, un aperçu immobile qui tourne avec deux boutons et un seul bouton <b>Aléatoire</b>.
+    L'apparence est enregistrée avec le nom de la session : elle survit aux redémarrages et à <code>claude --resume</code>.</td>
+    <td><b>Le même éditeur sur le téléphone,</b> en réseau local ou par l'<a href="#téléphone-avec-connexion-et-https-valider-les-demandes">accès à distance avec connexion</a>.
+    Les pièces viennent du catalogue Habbo (3 186 pièces, masculin et féminin, HC comprises), assemblées sur votre ordinateur.</td>
+  </tr>
+</table>
+
+| Domaine | Ce que le fork ajoute |
+| --- | --- |
+| **Bureau isométrique** | Vue 3/4 façon hôtel : sol en losanges, murs du fond avec fenêtres, TV et tableau blanc kanban, meubles et personnages à la bonne profondeur. Le décor est peint une fois, par couches, et découpé pixel par pixel quand quelqu'un passe devant. |
+| **Double résolution** | Le décor fixe est dessiné à 2 échantillons par pixel de monde (`RASTER=2`) et les meubles Habbo utilisent leur art complet de 64 px : le détail reste net aux zooms 2, 4 et 6. `?raster=1` revient à l'ancienne résolution. |
+| **Nouveaux personnages** | Figurines plus grandes en pixel art, avec 8 directions à l'écran et 20 poses (debout, assis, en marche, objets en main, costumes). |
+| **Éditeur d'apparence** | Décrit ci-dessus : onglets par pièce, couleurs, aperçu immobile, Aléatoire, téléphone et accès à distance, apparences qui survivent aux redémarrages. |
+| **Avatars Habbo** | L'éditeur assemble le personnage avec le catalogue Habbo (3 186 pièces). Lancez `npm run habbo:assets` une fois ; ensuite les avatars sont assemblés sur votre ordinateur, sans requête vers Habbo. Sans les fichiers, la figurine intégrée reste. |
+| **Meubles Habbo** | La plupart des meubles, objets muraux et l'ascenseur du hall peuvent utiliser des meubles Habbo avec 64 px de détail (`npm run habbo:furni`) ; sans les fichiers, les meubles intégrés restent. |
+| **Sous-agents avec avatar** | Chaque sous-agent (Claude Code, Codex ou OpenCode) naît avec l'une des 24 figurines Habbo tirée de son identifiant, la même à chaque redémarrage. |
+| **Salles redessinées** | Cuisine avec ligne de cuisson, hotte et îlot avec tabourets ; lounge avec canapés, ping-pong, arcade et une TV qui alterne football, feuilleton et dessin animé ; salles de projet avec tableau kanban, ardoise au mur et panneau ; hall avec ascenseurs. |
+| **Présentations sur la TV** | Cliquez sur la TV d'une salle pour demander à l'agent principal une présentation en diapositives sur la dernière tâche qu'il a terminée (ce qui était demandé, ce qui a été fait, avant et après, décisions, risques, prochaines étapes). Elle s'ouvre par-dessus le bureau, dans un cadre de TV. |
+| **Modèle et effort** | Le tiroir affiche et change le modèle et l'effort de chaque session, aussi sur le téléphone. |
+| **Envoyer maintenant** | Option de la zone de message qui injecte le texte dans le tour de Claude Code déjà en cours ; avec un Claude sans prise en charge, elle passe par la file. |
+| **Audio dans les questions** | Une question qui contient `Ouça: <chemin absolu>` vers un fichier WAV, MP3, OGG/Opus ou M4A (jusqu'à 25 Mo) affiche un lecteur dans la carte ; les pièces jointes audio des livraisons se lisent d'un toucher. |
+| **Push vers le bon appareil** | Notifications activées, l'appareil qui a Habblaud au premier plan ne reçoit pas le push (l'avis est déjà à l'écran) ; les autres le reçoivent. |
+| **OpenCode** | Sessions d'OpenCode 2 ou plus récent (TUI, `opencode run`, application de bureau) comme personnages, avec approuver ou refuser, réponses à ses questions, terminal, sessions épinglées et la carte du compte avec son usage. |
+| **Attente sans limite** | Paramètres › Demandes de permission peut garder une question ou une demande dans le bureau, sans la renvoyer au terminal parce que « personne ne regarde ». |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/copa.gif" alt="Animation de la cuisine : trois personnages discutent autour de la longue table, avec des bulles de dialogue" /></td>
+    <td width="50%"><img src="docs/screenshots/lounge-tv.png" alt="Lounge avec des personnages sur le canapé qui regardent du football à la TV et deux qui jouent au ping-pong" /></td>
+  </tr>
+  <tr>
+    <td><b>Cuisine.</b> Ligne de cuisson avec hotte et îlot avec tabourets ; ceux qui n'ont rien à faire se retrouvent et discutent.</td>
+    <td><b>Lounge.</b> La TV alterne football, feuilleton et dessin animé ; il y a un ping-pong et une arcade (voir <a href="#vie-sociale">Vie sociale</a>).</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/kanban.png" alt="Détail d'une salle de projet : tableau blanc avec les tâches en kanban, ardoise avec le nom du projet et postes de travail" /></td>
+    <td width="50%"><img src="docs/screenshots/chalkboards.png" alt="Salles de projet avec le nom sur une ardoise au mur et le tableau blanc à côté" /></td>
+  </tr>
+  <tr>
+    <td><b>Tableau kanban.</b> Chaque salle de projet affiche ses tâches sur le tableau blanc du mur.</td>
+    <td><b>Ardoises.</b> Chaque salle de projet porte son nom sur une ardoise au mur.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/elevator.png" alt="Hall avec les deux ascenseurs, le comptoir d'accueil et un canapé" /></td>
+    <td width="50%"><img src="docs/screenshots/resolution.png" alt="Le même coin à l'ancienne résolution, avec des blocs visibles, et en double résolution, net" /></td>
+  </tr>
+  <tr>
+    <td><b>Hall.</b> Les agents arrivent et partent par les ascenseurs, comme dans l'original.</td>
+    <td><b>Résolution.</b> Ancienne résolution à gauche (<code>?raster=1</code>), double résolution à droite.</td>
+  </tr>
+</table>
+
+Les détails techniques de chaque point se trouvent dans [Détails du fork](#détails-du-fork).
+
+### Ce que l'original a et que ce fork n'a pas encore
+
+Le fork est parti du développement 1.0.x de l'original et n'a pas intégré les versions suivantes. La **v1.0.7** de
+l'original apporte, et ce fork **n'a pas** :
+
+- **Grok Build** comme source supplémentaire, à côté de Claude Code, Codex et OpenCode.
+- **Agents externes :** d'autres outils préviennent le bureau par `POST /api/external/events`.
+- **Approbations Codex en parallèle** avec le terminal, par le canal de l'app-server avec clé HMAC dans le hook.
+- **Ville des projets :** une rue en pixel art avec un immeuble par projet, et filtre du bureau sur les salles d'un projet.
+- **Salles communes compactes :** un réglage qui regroupe accueil/toilettes et cuisine/lounge en moins de colonnes.
+- **Titres sur les salles** avec le titre de la session (`HABBLAUD_ROOM_TITLES=1`).
+- **Renvoyer un personnage** du bureau alors que la session reste ouverte, et **sessions favorites** dans l'Historique.
+- **Alertes de limite d'usage** à 80 % et 95 %, et jauges qui n'affichent que les fenêtres que le forfait a vraiment (par exemple un forfait Codex uniquement hebdomadaire).
+- **`npm run service:install` :** Habblaud comme service utilisateur sous Linux et WSL.
+- **Zone de message :** menu de commandes slash, citation de fichiers avec `@` et pièces jointes de fichiers. Ce fork a
+  les pièces jointes d'images et accepte les commandes slash saisies, mais n'a ni le menu ni les citations avec `@`.
+
+Certaines choses existent des deux côtés avec un code différent (OpenCode, notifications sur l'appareil, économie
+d'énergie) ; la liste ci-dessus ne couvre que ce qui manque ici. La version du fork de chacune est décrite dans
+[Détails du fork](#détails-du-fork).
+
 ## Installation
 
 ### Prérequis
 
-- **macOS** (testé) ou Linux.
+- **macOS** (testé), Linux ou Windows 10/11 avec Docker Desktop (le bureau ReisCorp l'exécute ainsi).
 - **[Claude Code](https://code.claude.com)** installé, avec un ou plusieurs comptes (2.1.287 ou plus récent pour le mod).
 - **Node.js 22.12+** et **npm** (développé avec Node 24 ; l'image Docker utilise déjà Node 24).
 - **Docker Desktop** (ou Docker Engine avec Compose v2), si vous voulez le faire tourner dans un conteneur.
@@ -151,7 +243,7 @@ npm install
 > `npm install` ne télécharge que des outils de compilation (Vite, TypeScript, tsx…). Le serveur de Habblaud n'a
 > aucune dépendance d'exécution : il n'utilise que les modules natifs de Node. Restez sur la branche `reiscorp/local`
 > pour avoir la version du bureau décrite ici ; les différences avec le projet d'origine sont dans
-> [Ce qui change dans notre fork](#ce-qui-change-dans-notre-fork).
+> [Ce qui change dans notre fork](#ce-qui-est-différent-dans-ce-fork).
 
 ### 2. Lancez Habblaud
 
@@ -174,6 +266,19 @@ npm start
 Ouvrez **http://localhost:4747**. Pour développer, utilisez `npm run dev` (serveur + Vite avec rechargement automatique).
 
 Ouvrez maintenant Claude Code dans n'importe quel projet et regardez votre agent arriver par l'ascenseur. 🎉
+
+### 2b. Art Habbo (facultatif, en local uniquement)
+
+Les avatars et les meubles Habbo **ne sont pas dans le dépôt**. Pour les voir, téléchargez-les une fois sur votre ordinateur :
+
+```bash
+npm run habbo:assets     # pièces des avatars, ~71 Mo, dans ~/.habblaud/habbo-assets
+npm run habbo:furni      # meubles, ~0,4 Mo, dans ~/.habblaud/habbo-furni
+npm run docker:up        # reconstruit pour que le conteneur voie les fichiers (mode Node : relancez npm start)
+```
+
+Les deux commandes peuvent être interrompues et relancées (ce qui est déjà arrivé n'est pas retéléchargé). Sans elles,
+le bureau fonctionne avec ses figurines et meubles intégrés. Voir [Art tiers et marques](#art-tiers-et-marques).
 
 ### 3. Installez le mod Habblaud dans Claude Code (recommandé)
 
@@ -339,6 +444,10 @@ npm run docker:up        # ou: npm run build && npm start (e depois npm run mod:
 > package-lock.json », lancez `git checkout -- package-lock.json` et recommencez : jusqu'à la 0.4.0, `npm install`
 > modifiait ce fichier.
 
+> **Dans ce fork :** restez sur `reiscorp/local` (`git pull` depuis cette branche). La vérification de nouvelle version compare avec les
+> versions du projet d'origine, que ce fork ne suit pas une à une : ignorez ce badge ou coupez la vérification avec
+> `HABBLAUD_UPDATE_CHECK=0`. Si l'art a changé, relancez `npm run habbo:assets` et `npm run habbo:furni`.
+
 `docker:up` met aussi à jour le mod dans les comptes où il est déjà installé (il ne l'installe jamais tout seul) et
 vous prévient : « Mod mis à jour en 0.3.0 pour Compte D ; sessions ouvertes : /reload-plugins ». En mode Node, lancez
 `npm run mod:install` après la mise à jour. Pour ne pas interroger GitHub, utilisez `HABBLAUD_UPDATE_CHECK=0` (dans le
@@ -386,7 +495,7 @@ l'ancienne dérivation et l'ancien hook, ainsi que les anciens installateurs et 
 `settings.json.habblaud-backup-<data>` dans le dossier de chaque compte (ex. : `~/.claude/`) ; supprimez-les si vous
 n'en avez plus besoin.
 
-## Ce qui change dans notre fork
+## Détails du fork
 
 Ceci est le fork ReisCorp du [projet d'origine](https://github.com/marmottajr/habblaud), sous licence MIT. La branche
 `reiscorp/local` ajoute ces changements côté navigateur ; le serveur, les sources de données de Claude Code, Codex et
@@ -1384,6 +1493,19 @@ Docker Desktop ne partage que certains dossiers du Mac avec les conteneurs (par 
 `npm run docker:up`.
 
 </details>
+
+## Art tiers et marques
+
+- **Habbo** et son art appartiennent à **Sulake Corporation Oy**. Ce projet est indépendant et **n'a aucun lien avec
+  Sulake ni Habbo, et n'est pas soutenu par eux**. Le nom sert seulement à dire ce que le fork reproduit.
+- Les pièces originales (avatars et meubles) **ne sont pas distribuées ici**. `npm run habbo:assets` et `npm run habbo:furni`
+  les téléchargent depuis les serveurs publics de Habbo vers **votre ordinateur** (`~/.habblaud`), pour un usage personnel et
+  local ; les fichiers `.swf` sont lus comme des données, jamais exécutés.
+- Ce qui **est** dans git : le code qui les assemble, un index du catalogue (`habbo-figuredata.json` : identifiants et noms
+  de pièces, sans images) et les cartes qui disent quel objet Habbo remplace quel objet du bureau.
+- Aussi dans git, sous `docs/screenshots/` : des **captures et GIF finaux** du bureau, qui montrent de l'art Habbo en petite
+  taille. Si Sulake demande leur retrait, ils seront retirés. Sprites isolés et fichiers `.swf` n'entrent jamais dans le dépôt.
+- Le reste de l'art (logo, illustrations, personnages et meubles intégrés) est original, comme décrit dans [Licence](#licence).
 
 ## Avertissement
 
