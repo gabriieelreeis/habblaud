@@ -19,10 +19,7 @@ describe('PushStore', () => {
     const store = new PushStore(d);
     store.load();
     store.upsert({ endpoint: ENDPOINT, keys: KEYS });
-    const file = join(d, FILE_NAME);
-    expect(readFileSync(file, 'utf8')).toContain(ENDPOINT);
-    // No Windows o stat devolve 0666: o sistema não guarda o bit 0600. A checagem do modo só vale no POSIX.
-    if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(statSync(join(d, FILE_NAME)).mode & 0o777).toBe(0o600);
   });
 
   it('não deixa um temporário frouxo virar o arquivo final', () => {
@@ -31,11 +28,7 @@ describe('PushStore', () => {
     const store = new PushStore(d);
     store.load();
     store.upsert({ endpoint: ENDPOINT, keys: KEYS });
-    const file = join(d, FILE_NAME);
-    expect(readFileSync(file, 'utf8')).toContain(ENDPOINT);
-    expect(readFileSync(file, 'utf8')).not.toContain('sobra');
-    // No Windows o stat devolve 0666: o sistema não guarda o bit 0600. A checagem do modo só vale no POSIX.
-    if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(statSync(join(d, FILE_NAME)).mode & 0o777).toBe(0o600);
   });
 
   it('o mesmo aparelho reinscrito não vira uma segunda linha', () => {

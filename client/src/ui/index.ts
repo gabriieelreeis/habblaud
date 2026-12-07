@@ -13,7 +13,6 @@ import type { OfficeStore } from '../net/store';
 import type { Selection, WorldApi } from '../world/api';
 import type { PanelName, TerminalRouter, UiComponent, UiContext } from './context';
 import { DayLauncher } from './daystats-launcher';
-import { ProjectCity } from './project-city';
 import { RoomRenamer } from './roomrename';
 import { h } from './dom';
 import { Drawer } from './drawer';
@@ -26,10 +25,8 @@ import { HoverTip } from './hovertip';
 import { hasRunningShells } from './model';
 import { hasCodexPermission } from './provider';
 import { Notifier } from './notify';
-import { QuotaToaster } from './quota-watch';
 import { ConnectionBanner, EmptyState, Splash } from './overlays';
 import { focusPermission, nextPermissionAgent } from './permission';
-import { activeDismissals, expandDismissed } from './dismiss';
 import { loadPrefs, safeLocalStorage, savePrefs, worldOptionsFrom, type UiPrefs } from './prefs';
 import { SettingsPopover } from './settings';
 import { Sidebar } from './sidebar';
@@ -78,9 +75,6 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
     feed: narrowMq?.matches ? false : prefs.feedOpen,
   };
 
-  /** Agentes dispensados agora (já com os subagentes deles); refeito a cada quadro em syncDismissed. */
-  let dismissed: ReadonlySet<string> = new Set();
-
   const live = h('div', { class: 'ui-sr', role: 'status', attrs: { 'aria-live': 'polite' } });
 
   let topbar: TopBar;
@@ -109,19 +103,6 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
       savePrefs(storage, prefs);
       world.setOptions(worldOptionsFrom(prefs));
       invalidate();
-    },
-    get dismissed() {
-      return dismissed;
-    },
-    dismissAgent(id) {
-      const a = store.agent(id);
-      if (!a || a.kind !== 'main') return;
-      // A gaveta ficaria mostrando um agente que não está mais à vista.
-      if (selection?.type === 'agent' && selection.id === id) ctx.select(null);
-      ctx.updatePrefs({ dismissedAgents: [...prefs.dismissedAgents.filter((d) => d.id !== id), { id, at: ctx.now() }] });
-    },
-    restoreDismissed() {
-      ctx.updatePrefs({ dismissedAgents: [] });
     },
     now: () => timelapse?.replayTime ?? Date.now() + skew,
     account: (id) => store.snapshot?.accounts.find((a) => a.id === id),
@@ -207,8 +188,6 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   // Terminal do agente: o interativo se a sessão roda aqui; senão o de leitura, com "Assumir daqui" para
   // continuar nesta janela (sem o de leitura, o interativo mostra o aviso de "em outro terminal").
   pty.onShow = () => terminal.close();
-  // E o contrário: o de leitura aberto por fora do roteador (subagente, Histórico) não fica atrás do interativo.
-  terminal.onShow = () => pty.close();
   const router: TerminalRouter = {
     get openAgentId() {
       return pty.isOpen ? pty.agentId : terminal.agentId;
@@ -265,7 +244,6 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   const feed = new FeedPanel(ctx);
   const toasts = new Toasts(ctx);
   const updateToaster = new UpdateToaster(ctx, (n) => toasts.push(n));
-  const quotaToaster = new QuotaToaster(ctx, (n) => toasts.push(n));
   // Habblaud World (em desenvolvimento): a janela própria (botão na barra do topo) e os popups de lançamento, só com
   // meta.world ligado. As Configurações só recebem dela a dica do tema em Aparência.
   const hw = worldSource(store);
@@ -307,8 +285,6 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   topbar.addPanelButton(party.button);
   const day = new DayLauncher(ctx, (el) => root.append(el));
   topbar.addPanelButton(day.button);
-  // Cidade dos projetos: um prédio por projeto; clicar mostra no escritório só as salas dele (o selo na barra desfaz).
-  const projectCity = new ProjectCity(ctx);
   // Botão direito numa sala (lista lateral ou escritório): renomear.
   const renamer = new RoomRenamer(ctx);
   ctx.renameRoom = (id, at) => renamer.open(id, at);
@@ -327,7 +303,7 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   const scrim = h('div', { class: 'ui-scrim', attrs: { 'aria-hidden': 'true' }, on: { click: () => ctx.togglePanel('sidebar', false) } });
 
   root.classList.add('ui-root');
-  root.append(topbar.el, sidebar.el, scrim, feed.el, drawer.el, terminal.el, pty.el, toasts.el, banner.el, update.el, empty.el, popups.el, tip.el, settings.el, worldDialog.el, history.el, deliveries.el, tv.el, projectCity.el, help.el, renamer.el, live, splash.el);
+  root.append(topbar.el, sidebar.el, scrim, feed.el, drawer.el, terminal.el, pty.el, toasts.el, banner.el, update.el, empty.el, popups.el, tip.el, settings.el, worldDialog.el, history.el, deliveries.el, tv.el, help.el, renamer.el, live, splash.el);
   area = new FreeArea(world, { root, topbar: topbar.el, sidebar: sidebar.el, drawer: drawer.el, feed: feed.el }, () => ({
     sidebar: panels.sidebar,
     feed: panels.feed,
@@ -336,7 +312,7 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   }));
   drawer.onLayoutChange = () => applyLayout();
 
-  const components: UiComponent[] = [topbar, sidebar, drawer, terminal, pty, history, deliveries, tv, feed, toasts, settings, empty, banner, tip, notifier, splash, timelapse, sound, day, party, projectCity, updateToaster, quotaToaster, worldDialog, popups, worldChip];
+  const components: UiComponent[] = [topbar, sidebar, drawer, terminal, pty, history, deliveries, tv, feed, toasts, settings, empty, banner, tip, notifier, splash, timelapse, sound, day, party, updateToaster, worldDialog, popups, worldChip];
   if (scene) components.push(scene);
   root.append(worldSocial.el);
   components.push(worldSocial);
@@ -345,24 +321,8 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   let rafId = 0;
   let hiddenTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /**
-   * Dispensados (ui/dismiss.ts): larga as dispensas que caducaram (a sessão fez algo novo ou saiu), guarda o que
-   * sobrou e avisa o mundo. Roda antes dos painéis, que leem ctx.dismissed.
-   */
-  function syncDismissed(): void {
-    const agents = store.snapshot?.agents ?? [];
-    const active = activeDismissals(prefs.dismissedAgents, agents);
-    if (active.length !== prefs.dismissedAgents.length) {
-      prefs = { ...prefs, dismissedAgents: active };
-      savePrefs(storage, prefs);
-    }
-    dismissed = expandDismissed(active, agents);
-    world.setDismissed?.([...dismissed]);
-  }
-
   function renderAll(): void {
     rafId = 0;
-    syncDismissed();
     for (const c of components) {
       try {
         c.render();

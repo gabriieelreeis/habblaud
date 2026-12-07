@@ -39,9 +39,6 @@ instalação está no README principal.
 
   Fora do ar: `O Habblaud não respondeu em http://localhost:4747. Para subir: npm run docker:up na pasta do Habblaud.`
 
-Idioma dos avisos e do `/habblaud`: `HABBLAUD_LANG` no ambiente do Claude Code (`en`, `es`, `fr` ou `pt-BR`;
-sem configuração, português). O motivo da espera vem do servidor e segue o idioma dele.
-
 ### O que ele acessa
 
 Saída de `claude plugin validate --strict mod/habblaud` (a análise estática que o Claude Code faz antes de
@@ -52,11 +49,11 @@ carregar o módulo; nada fora desta lista é chamado):
 ❯ ./register.ts answers its own command: command.run{command=habblaud}
 ❯ ./register.ts calls: $.clock.after (via askHabblaud), $.clock.every (via schedule), $.clock.now (via writeUsage), $.command.register, $.env.get (via readEnv), $.fs.write (via writeUsage), $.http.fetch (via askHabblaud), $.session.id (via poll), $.session.surfaces (via poll), $.session.usage, $.ui.status (via setStatus)
 ❯ ./register.ts env writes: nothing
-❯ ./register.ts env reads: CLAUDE_CONFIG_DIR, HABBLAUD_LANG, HABBLAUD_PORT, HABBLAUD_USAGE_DIR, HOME, USERPROFILE
+❯ ./register.ts env reads: CLAUDE_CONFIG_DIR, HABBLAUD_PORT, HABBLAUD_USAGE_DIR, HOME, USERPROFILE
 ```
 
 Em palavras: só observa (nenhum hook decide nada: não aprova ferramentas, não muda prompts, não lê mensagens),
-grava um único arquivo (o de uso), fala só com `127.0.0.1` e lê seis variáveis de ambiente. `$.clock.after` é o
+grava um único arquivo (o de uso), fala só com `127.0.0.1` e lê cinco variáveis de ambiente. `$.clock.after` é o
 prazo de 2 s de cada pergunta ao Habblaud (`$.http.fetch` não aceita AbortSignal).
 
 ## `habblaud-permissoes` — responder permissões pelo escritório
@@ -89,21 +86,13 @@ esquema do `hooks.json`).
   sessão como presente: é ela que mostra, na página, a caixa de mensagem do agente (sem o plugin, a página dá a dica
   de instalar). Fora do ar, ou respondendo outra coisa (403 com as mensagens desligadas, 404 numa versão sem a
   rota), passa a perguntar a cada 30 s até ele voltar.
-- **Entrega:** cada mensagem, na ordem, vai por `$.prompt.submit({ text, asUser: true })`. O modelo lê o texto como
-  seu, sem o "The habblaud-mensagens plugin sent a message" (o registro da sessão ainda diz que veio do plugin), e o
-  texto vai exatamente como foi digitado. Com a sessão no meio de um turno, o Claude Code guarda o prompt e o roda
-  num turno só dele quando o atual terminar (um prompt de plugin nunca entra no meio do turno, como um digitado
-  pode entrar). Um hook que recuse a mensagem (`{drop}`) ou uma exceção viram falha, com o motivo, na página.
-- **Comandos de barra:** o Claude Code recusa em `$.prompt.submit` todo texto que começa com `/`. A mensagem que
-  começa assim (`/compact`, `/model opus`) vai por `$.command.run({ command, args })`: o nome é o que vem depois
-  da barra até o primeiro espaço, e o resto são os argumentos. O comando roda como se você o tivesse digitado, com
-  as linhas dele no terminal da sessão; com a sessão ocupada, espera ela ficar livre. Um nome que a sessão não
-  conhece é rejeitado e vira falha, com o motivo.
-- **Lista de comandos:** para o menu de comandos da caixa de mensagem, o plugin lê os comandos de barra que a sessão
-  tem (`$.command.list()`: os do Claude Code, os de plugins, os seus e os de servidores MCP) e manda nome, descrição e
-  origem de cada um ao Habblaud, em `commands`, no corpo da pergunta pela caixa de entrada. A lista é relida a cada
-  minuto e só vai quando mudou ou quando o Habblaud a pede (`needCommands` na resposta). O Habblaud a guarda em
-  memória enquanto a sessão está presente e a entrega à página em `GET /api/messages/commands/:agentId`.
+- **Entrega:** cada mensagem, na ordem, entra na sessão. Texto vai por `$.prompt.submit({ text, asUser: true })`: o
+  modelo o lê como seu, sem o "The habblaud-mensagens plugin sent a message" (o registro da sessão ainda diz que veio
+  do plugin), e vai exatamente como foi digitado. Comando de barra (ex.: `/effort high`) vai por
+  `$.command.run({ command, args })`: o Claude Code recusa texto que começa com `/` no `prompt.submit`, e é essa a
+  chamada que executa o comando de verdade. Com a sessão no meio de um turno, o Claude Code guarda o envio e o roda
+  num turno só dele quando o atual terminar. Um hook que recuse (`{drop}`) ou uma exceção viram falha, com o motivo,
+  na página.
 - **Envio agora:** a opção **Enviar agora** na caixa manda a mensagem com `sendNow`; o plugin chama `$.prompt.submit`
   com `wait: false` para ela entrar no turno em andamento. A opção só aparece para o Claude Code; Codex e OpenCode
   continuam na fila deles. Num Claude Code sem esse campo na API, o host o ignora e a mensagem entra na fila como
@@ -125,16 +114,15 @@ Saída de `claude plugin validate --strict mod/habblaud-mensagens`:
 
 ```
 ❯ ./register.ts hooks: session.start
-❯ ./register.ts calls: $.clock.after (via waitAtMost), $.clock.every (via schedule), $.command.list (via commandsToSend), $.command.run (via runCommand), $.env.get (via readEnv), $.http.fetch (via postJson), $.prompt.submit (via submitOne), $.session.id (via round), $.session.surfaces (via round)
+❯ ./register.ts calls: $.clock.after (via waitAtMost), $.clock.every (via schedule), $.command.run (via submitOne), $.env.get (via readEnv), $.http.fetch (via postJson), $.prompt.submit (via submitOne), $.session.id (via round), $.session.surfaces (via round)
 ❯ ./register.ts env writes: nothing
 ❯ ./register.ts env reads: CLAUDE_CODE_ENTRYPOINT, CLAUDE_CONFIG_DIR, HABBLAUD_PORT, HOME, USERPROFILE
 ```
 
-Em palavras: um hook só (`session.start`, que liga o relógio das rodadas); as únicas ações na sessão são o
-`$.prompt.submit` das mensagens e o `$.command.run` das que são comandos de barra; da sessão, lê só a lista de
-comandos de barra (`$.command.list`), para o menu da caixa de mensagem; não lê a conversa, não grava
-arquivo nenhum, fala só com `127.0.0.1` e lê quatro variáveis de ambiente (a conta sai do `CLAUDE_CONFIG_DIR`, como
-no mod). `$.clock.after` é o prazo de 2 s de cada pedido ao Habblaud e de cada `$.prompt.submit` ou `$.command.run`.
+Em palavras: um hook só (`session.start`, que liga o relógio das rodadas); a única ação na sessão é o
+`$.prompt.submit` das mensagens e o `$.command.run` dos comandos de barra; não lê a conversa, não grava arquivo
+nenhum, fala só com `127.0.0.1` e lê quatro variáveis de ambiente (a conta sai do `CLAUDE_CONFIG_DIR`, como no mod).
+`$.clock.after` é o prazo de 2 s de cada pedido ao Habblaud e de cada envio à sessão.
 
 Porta: `HABBLAUD_PORT` (padrão 4747). Precisa do Claude Code 2.1.287+ e de um Habblaud com as mensagens ligadas: a
 mesma trava do terminal e das permissões (porta presa ao `127.0.0.1` e cabeçalho Host local) e `HABBLAUD_MENSAGENS`

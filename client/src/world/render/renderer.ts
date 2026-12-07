@@ -9,7 +9,7 @@ import type { SeasonalTheme, WorldOptions } from '../api';
 import type { TvState } from '../../../../shared/presentation';
 import type { WorldAssets } from '../assets';
 import type { Camera } from '../camera';
-import { BUILDING_H, COL_W, coreCols, CORRIDOR_Y, RASTER } from '../constants';
+import { BUILDING_H, COL_W, CORE_COLS, CORRIDOR_Y, RASTER } from '../constants';
 import { FLOOR_MATRIX, WALL_H, fromIso, isoBounds, isoSort, isoX, isoY, type Box, type IsoRect, type Sortable, seatBias } from '../iso';
 import { layoutExterior, slotShell, type ExteriorLayout, type SlotShell } from '../layout/exterior';
 import { SEAT_FOOT_DY } from '../layout/builder';
@@ -335,7 +335,7 @@ export class Renderer {
     this.shells = [];
     this.shellWindows = [];
     this.shellIso.clear();
-    for (let col = coreCols(); col < cols; col++) {
+    for (let col = CORE_COLS; col < cols; col++) {
       for (const side of ['north', 'south'] as const) {
         const sh = slotShell(slotAt(col, side), col === cols - 1);
         this.shells.push(sh);
@@ -693,6 +693,7 @@ export class Renderer {
       if (visible(r)) push(K.Car, { x0: car.x - 14, y0: car.y - 5, x1: car.x + 14, y1: car.y + 5 }, r, car, null);
     }
     const sorted = isoSort(ents);
+
     this.iconCount = 0;
     this.tvRects.clear();
     for (const e of sorted) {

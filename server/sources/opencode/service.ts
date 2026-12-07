@@ -57,18 +57,7 @@ export function rewriteHost(url: string, host: string | undefined): string {
 export function resolveEndpoint(env: NodeJS.ProcessEnv = process.env, home: string = env.HOME || homedir()): OpenCodeEndpoint | { error: string } {
   const host = str(env.HABBLAUD_OPENCODE_HOST);
   const envUrl = str(env.HABBLAUD_OPENCODE_URL);
-  if (envUrl) {
-    const passwordFile = str(env.HABBLAUD_OPENCODE_PASSWORD_FILE);
-    let password = str(env.HABBLAUD_OPENCODE_PASSWORD);
-    if (passwordFile) {
-      try {
-        password = str(readFileSync(passwordFile, 'utf8'));
-      } catch (err) {
-        return { error: tr('{0} ilegível ({1})', [passwordFile, (err as NodeJS.ErrnoException).code ?? tr('erro')]) };
-      }
-    }
-    return { url: rewriteHost(envUrl.replace(/\/+$/, ''), host), password, origin: 'env' };
-  }
+  if (envUrl) return { url: rewriteHost(envUrl.replace(/\/+$/, ''), host), password: str(env.HABBLAUD_OPENCODE_PASSWORD), origin: 'env' };
   const file = serviceFile(env, home);
   let raw: string;
   try {

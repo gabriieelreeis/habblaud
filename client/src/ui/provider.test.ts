@@ -3,7 +3,6 @@ import type { AgentInfo, OfficeSnapshot } from '../../../shared/types';
 import {
   accountChipLabel,
   accountProvider,
-  CODEX_LIVE_HINT,
   codexApprovalLabel,
   emptyOfficeHint,
   fallbackShort,
@@ -93,36 +92,14 @@ describe('ferramenta (Claude Code ou Codex)', () => {
     expect(emptyOfficeHint([c, x, o])).toBe('Abra o Claude Code (atalho c), o Codex ou o OpenCode em qualquer projeto e veja seu agente chegar.');
   });
 
-  it('escritório vazio: o Grok Build entra na dica, e a letra dele não vira atalho do Claude Code', () => {
-    const c = { short: 'C' };
-    const g = { short: 'G', provider: 'grok' as const };
-    const x = { short: 'X', provider: 'codex' as const };
-    expect(emptyOfficeHint([c, g])).toBe('Abra o Claude Code (atalho c) ou o Grok Build em qualquer projeto e veja seu agente chegar.');
-    expect(emptyOfficeHint([g])).toBe('Abra o Claude Code ou o Grok Build em qualquer projeto e veja seu agente chegar.');
-    expect(emptyOfficeHint([c, x, g])).toBe('Abra o Claude Code (atalho c), o Codex ou o Grok Build em qualquer projeto e veja seu agente chegar.');
-  });
-
   it('relógio de 1 s enquanto há pedido do Codex esperando', () => {
     const agent = (permission?: AgentInfo['permission'], status: AgentInfo['status'] = 'waiting') => ({ status, permission }) as AgentInfo;
     const p = { id: 'p', tool: 'Bash', title: 'Bash(ls)', text: 'Listando', icon: '💻', createdAt: 0, expiresAt: 25_000 };
     const snap = (agents: AgentInfo[]) => ({ agents }) as Pick<OfficeSnapshot, 'agents'>;
     expect(hasCodexPermission(snap([agent({ ...p, provider: 'codex' })]))).toBe(true);
-    expect(hasCodexPermission(snap([agent({ ...p, provider: 'codex', mode: 'blocking' })]))).toBe(true);
     expect(hasCodexPermission(snap([agent(p)]))).toBe(false);
     expect(hasCodexPermission(snap([agent({ ...p, provider: 'codex' }, 'offline')]))).toBe(false);
-    expect(hasCodexPermission(snap([agent({ ...p, provider: 'codex', mode: 'parallel', expiresAt: Number.MAX_SAFE_INTEGER })]))).toBe(false);
-    expect(hasCodexPermission(snap([agent({ ...p, provider: 'codex', mode: 'parallel' }), agent({ ...p, provider: 'codex' })]))).toBe(true);
     expect(hasCodexPermission(null)).toBe(false);
-  });
-
-  it('dica do Codex ao vivo: os hooks para ver ao vivo e aprovar no app/VS Code/CLI fora do daemon; o terminal no daemon aprova sem eles só no modo Node com o terminal do Habblaud; no Docker, o hook', () => {
-    expect(CODEX_LIVE_HINT).toContain('`npm run codex:install`');
-    expect(CODEX_LIVE_HINT).toContain('`/hooks`');
-    expect(CODEX_LIVE_HINT).toMatch(/app, do VS Code e da CLI fora do daemon/);
-    expect(CODEX_LIVE_HINT).toMatch(/ligado ao daemon aprova por aqui sem eles/);
-    expect(CODEX_LIVE_HINT).toContain('modo Node');
-    expect(CODEX_LIVE_HINT).toContain('terminal do Habblaud ligado');
-    expect(CODEX_LIVE_HINT).toMatch(/no Docker, vale o hook/);
   });
 
   it('aprovações do Codex em português (valor desconhecido passa como veio)', () => {

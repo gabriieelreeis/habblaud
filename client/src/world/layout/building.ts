@@ -1,10 +1,9 @@
 // Montagem do prédio: núcleo + corredor + salas de projeto -> grade de caminhabilidade e spots.
 import { FURNITURE } from '../../art/api';
-import type { CoreLayout } from '../api';
-import { BUILDING_H, COL_W, getCoreLayout } from '../constants';
+import { BUILDING_H, COL_W } from '../constants';
 import { BLOCKED, FREE, SEAT, WalkGrid } from '../path/grid';
 import { furnitureBlocks, furnitureIsSeat } from './builder';
-import { layoutBreakRoom, layoutCafe, layoutLounge, layoutReception, layoutRestroom } from './core';
+import { layoutCafe, layoutLounge, layoutReception, layoutRestroom } from './core';
 import { layoutCorridor } from './corridor';
 import { buildingRect } from './geometry';
 import type { AreaLayout, SpotDef, TileRect } from './types';
@@ -19,17 +18,11 @@ export interface BuildingLayout {
   spots: SpotDef[];
 }
 
-const coreCache = new Map<CoreLayout, AreaLayout[]>();
+let coreCache: AreaLayout[] | null = null;
 
-/** Áreas fixas do núcleo (calculadas uma vez por formato). */
+/** Áreas fixas do núcleo (calculadas uma vez). */
 export function coreAreas(): AreaLayout[] {
-  const layout = getCoreLayout();
-  let areas = coreCache.get(layout);
-  if (!areas) {
-    areas = layout === 'compact' ? [layoutReception(), layoutBreakRoom()] : [layoutReception(), layoutRestroom(), layoutCafe(), layoutLounge()];
-    coreCache.set(layout, areas);
-  }
-  return areas;
+  return (coreCache ??= [layoutReception(), layoutRestroom(), layoutCafe(), layoutLounge()]);
 }
 
 /** Marca na grade as células caminháveis de uma área, os bloqueios e os assentos. */
