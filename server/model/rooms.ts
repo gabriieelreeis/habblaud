@@ -1,16 +1,18 @@
 // Salas do escritório: identidade (cwd normalizado), nome exibido e posição (slot) no prédio.
+import { toWindowsPath } from './paths';
 
 /**
  * cwd normalizado (id da sala), igual para o Claude Code e o Codex na mesma pasta:
  * - sem o prefixo de caminho estendido do Windows (`\\?\C:\x` → `C:\x`; `\\?\UNC\srv\x` → `\\srv\x`);
  * - URI `file:///C:/x` → `C:\x` e `file:///home/x` → `/home/x`, com `%xx` decodificado;
  * - letra do drive em maiúscula (`c:\x` → `C:\x`);
+ * - pasta do Windows vista do WSL (`/mnt/d/x`) ou com barras normais (`d:/x`) → `D:\x` (model/paths.ts): uma pasta, uma sala;
  * - sem barras `/` repetidas nem barra `/` final.
  * Barras invertidas e as maiúsculas do resto do caminho não mudam: o Claude grava `D:\Projetos\x`, então os ids das
  * salas atuais continuam iguais. Só operações de texto (sem node:path), para dar o mesmo id no Windows e no Linux.
  */
 export function normalizeCwd(cwd: string): string {
-  let p = fromFileUri(stripExtendedPrefix(cwd.trim()));
+  let p = toWindowsPath(fromFileUri(stripExtendedPrefix(cwd.trim())));
   p = p.replace(/^[a-z](?=:(?:[\\/]|$))/, (d) => d.toUpperCase());
   p = p.replace(/\/{2,}/g, '/');
   return p.length > 1 ? p.replace(/\/+$/, '') : p;

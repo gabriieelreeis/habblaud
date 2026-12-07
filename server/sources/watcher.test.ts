@@ -117,7 +117,7 @@ describe('ClaudeWatcher', () => {
     return `.claude:${pid}`;
   }
 
-  it('sessão do Claude Code do Windows (vista pelo WSL): sala no caminho montado e transcript na pasta do Windows', () => {
+  it('sessão do Claude Code do Windows (vista pelo WSL): a sala é a pasta do Windows e o transcript fica na pasta do Windows', () => {
     c.watcher.stop();
     // O cenário é o Habblaud no WSL. No runner Windows a sessão win32 é local, então o teste declara a plataforma linux.
     c = setup({ platform: 'linux' });
@@ -129,7 +129,7 @@ describe('ClaudeWatcher', () => {
       JSON.stringify({ pid: 300, sessionId: 'sess-w', cwd: winCwd, startedAt: c.now() - 60_000, status: 'busy', pidDomain: 'win32:fulano' }),
     );
     c.watcher.boot();
-    expect(c.agent('.claude:300')).toMatchObject({ kind: 'main', title: 'Loja no Windows', roomId: '/mnt/c/Users/Fulano/loja' });
+    expect(c.agent('.claude:300')).toMatchObject({ kind: 'main', title: 'Loja no Windows', roomId: winCwd });
     expect(c.office.commit().snapshot.rooms[0]).toMatchObject({ name: 'loja' });
     c.windowsAlive.delete(300);
     c.advance(60_000);
