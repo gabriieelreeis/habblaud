@@ -11,7 +11,7 @@
 
 <p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a></p>
 
-> **ReisCorp fork:** this guide installs the `reiscorp/local` branch of [gabriieelreeis/habblaud](https://github.com/gabriieelreeis/habblaud), the version running in the ReisCorp office. See [What's different in our fork](#whats-different-in-our-fork).
+> **ReisCorp fork:** this guide installs the `reiscorp/local` branch of [gabriieelreeis/habblaud](https://github.com/gabriieelreeis/habblaud), the version running in the ReisCorp office. See [What's different in our fork](#whats-different-in-this-fork).
 
 <p align="center">
   <img alt="Node.js 22.12+" src="https://img.shields.io/badge/node-%E2%89%A522.12-5fa04e?logo=node.js&logoColor=white" />
@@ -44,7 +44,9 @@ external calls.
 
 - [What it looks like](#what-it-looks-like)
 - [Installation](#installation)
-- [What's different in our fork](#whats-different-in-our-fork)
+- [What's different in this fork](#whats-different-in-this-fork)
+- [Fork details](#fork-details)
+- [Third-party assets and trademarks](#third-party-assets-and-trademarks)
 - [How to use](#how-to-use)
 - [Accounts and usage (5-hour and weekly)](#accounts-and-usage-5-hour-and-weekly)
 - [Configuration](#configuration)
@@ -126,11 +128,100 @@ shrinks on its own.
 
 > The images above use **demo mode** (made-up projects, people and accounts).
 
+## What's different in this fork
+
+This is the **ReisCorp fork** of [Habblaud](https://github.com/marmottajr/habblaud) (MIT), kept at
+[gabriieelreeis/habblaud](https://github.com/gabriieelreeis/habblaud) on the `reiscorp/local` branch. It reads the same
+data (Claude Code, Codex and OpenCode) and speaks the same Habblaud World protocol; what changes is how the office looks
+and a set of extras on top. It follows the upstream 1.0.x line and **does not include upstream v1.0.7**
+([what that leaves out](#what-upstream-has-that-this-fork-doesnt-yet)).
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/editor.gif" alt="Animation of the visual editor: switching hair, shirt, trousers and shoes tab by tab, then pressing Random, with the character preview updating" /></td>
+    <td width="50%"><img src="docs/screenshots/editor-mobile.png" alt="The visual editor on a phone: still preview of the character, gender, piece tabs, colours and the Habbo catalogue grid" /></td>
+  </tr>
+  <tr>
+    <td><b>Visual editor by pieces.</b> The pencil in the agent's drawer opens tabs for face, hair, hat, glasses, jacket, shirt,
+    trousers, shoes and more, with colours, a preview that stands still and turns with two buttons, and a single <b>Random</b>
+    button. The look is saved with the session name, so it survives restarts and <code>claude --resume</code>.</td>
+    <td><b>The same editor on your phone,</b> locally or through the <a href="#phone-with-login-and-https-approving-requests">remote access with login</a>.
+    The pieces come from the Habbo catalogue (3,186 pieces, male and female, HC included), assembled on your computer.</td>
+  </tr>
+</table>
+
+| Area | What the fork adds |
+| --- | --- |
+| **Isometric office** | Hotel-style 3/4 view: diamond floors, back walls with windows, TV and a kanban whiteboard, furniture and characters drawn at the right depth. The scenery is painted once, in layers, and clipped per pixel when someone walks in front. |
+| **Double resolution** | The static scenery is drawn at 2 samples per world pixel (`RASTER=2`) and Habbo furni use their full 64 px art, so detail stays sharp at zoom 2, 4 and 6. `?raster=1` goes back to the old resolution. |
+| **New characters** | Larger pixel-art figures with 8 on-screen directions and 20 poses (standing, sitting, walking, held items, costumes). |
+| **Visual editor** | Described above: per-piece tabs, colours, still preview, Random, phone and remote access, looks that survive restarts. |
+| **Habbo avatars** | The editor can build the figure from the Habbo catalogue (3,186 pieces). Run `npm run habbo:assets` once; afterwards avatars are assembled on your computer with no requests to Habbo. Without the files, the built-in figure stays. |
+| **Habbo furniture** | Most of the furniture, wall items and the lobby elevator can use Habbo furni at full 64 px detail (`npm run habbo:furni`); without the files, the built-in furniture stays. |
+| **Subagents with an avatar** | Each subagent (Claude Code, Codex or OpenCode) starts with one of 24 Habbo figures drawn from its id, the same one on every restart. |
+| **Redrawn rooms** | A pantry with a kitchen line, hood and an island with stools; a lounge with sofas, ping-pong, arcade and a TV that cycles football, soap opera and cartoon; project rooms with a kanban whiteboard, a wall chalkboard and a sign; a lobby with elevators. |
+| **TV presentations** | Click a room's TV to ask its main agent for a slide presentation about the last task it finished (what was asked, what was done, before and after, decisions, risks, next steps). It opens over the office in a TV frame. |
+| **Model and effort** | The drawer shows and switches each session's model and effort, also on the phone. |
+| **Send now** | A message-box option that injects the text into the Claude Code turn already running; on a Claude version without support, it falls back to the queue. |
+| **Audio in questions** | A question that carries `Ouça: <absolute path>` to a WAV, MP3, OGG/Opus or M4A file (up to 25 MB) shows a player in the card; audio attachments in the deliveries play with one tap. |
+| **Push to the right device** | With notifications on, the device that has Habblaud in focus doesn't get the push (the notice is already on screen); the others do. |
+| **OpenCode** | Sessions from OpenCode 2 or newer (TUI, `opencode run`, desktop app) as characters, with approve or deny, answers to its questions, terminal, pinned sessions and the account card with its usage. |
+| **Waiting without a limit** | Settings › Permission requests can keep a question or request in the office, with no "nobody is looking" return to the terminal. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/copa.gif" alt="Animation of the pantry: three characters chat around the long table with speech bubbles" /></td>
+    <td width="50%"><img src="docs/screenshots/lounge-tv.png" alt="Lounge with characters on the sofa watching football on the TV and two playing ping-pong" /></td>
+  </tr>
+  <tr>
+    <td><b>Pantry.</b> Kitchen line with a hood and an island with stools; coworkers who have nothing to do gather and chat.</td>
+    <td><b>Lounge.</b> The TV cycles football, soap opera and cartoon; there's ping-pong and arcade (see <a href="#social-life">Social life</a>).</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/kanban.png" alt="Close-up of a project room: whiteboard with the tasks as a kanban, chalkboard with the project name and workstations" /></td>
+    <td width="50%"><img src="docs/screenshots/chalkboards.png" alt="Project rooms with the name on a chalkboard on the wall and the whiteboard next to it" /></td>
+  </tr>
+  <tr>
+    <td><b>Kanban whiteboard.</b> Each project room shows its tasks on the whiteboard, over the wall.</td>
+    <td><b>Chalkboards.</b> Each project room carries its name on a wall chalkboard.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/elevator.png" alt="Lobby with the two elevators, the reception desk and a sofa" /></td>
+    <td width="50%"><img src="docs/screenshots/resolution.png" alt="Same corner at the old resolution, with visible blocks, and at double resolution, sharp" /></td>
+  </tr>
+  <tr>
+    <td><b>Lobby.</b> Agents arrive and leave through the elevators, as in the original.</td>
+    <td><b>Resolution.</b> Old resolution on the left (<code>?raster=1</code>), double resolution on the right.</td>
+  </tr>
+</table>
+
+Technical details of each item are in [Fork details](#fork-details).
+
+### What upstream has that this fork doesn't (yet)
+
+The fork branched from the upstream 1.0.x development and has not merged the later releases. Upstream **v1.0.7** adds,
+and this fork does **not** have:
+
+- **Grok Build** as another source, next to Claude Code, Codex and OpenCode.
+- **External agents:** other tools report to the office through `POST /api/external/events`.
+- **Codex approvals in parallel** with the terminal, through the app-server channel with an HMAC hook key.
+- **Project city:** a pixel-art street with one building per project, and filtering the office to one project's rooms.
+- **Compact common rooms:** a setting that merges reception/restrooms and pantry/lounge into fewer columns.
+- **Room titles** from the session title (`HABBLAUD_ROOM_TITLES=1`).
+- **Dismiss a character** from the office while the session stays open, and **favorite sessions** in the History.
+- **Usage-limit alerts** at 80% and 95%, and usage meters that show only the windows the plan really has (for example, a weekly-only Codex plan).
+- **`npm run service:install`:** Habblaud as a user service on Linux and WSL.
+- **Message box:** a slash-command menu, `@` file mentions and file attachments. This fork has image attachments and
+  accepts typed slash commands, but has no menu and no `@` mentions.
+
+Some things exist on both sides with different code (OpenCode, push notifications, power-saving mode); the list above
+only covers what is missing here. The fork's own version of each is described in [Fork details](#fork-details).
+
 ## Installation
 
 ### Requirements
 
-- **macOS** (tested) or Linux.
+- **macOS** (tested), Linux or Windows 10/11 with Docker Desktop (the ReisCorp office runs it this way).
 - **[Claude Code](https://code.claude.com)** installed, with one or more accounts (2.1.287 or newer for the mod).
 - **Node.js 22.12+** and **npm** (developed with Node 24; Docker already uses Node 24).
 - **Docker Desktop** (or Docker Engine with Compose v2), if you're going to run it in a container.
@@ -147,7 +238,7 @@ npm install
 > `npm install` only downloads build tools (Vite, TypeScript, tsx…). The Habblaud server has no
 > runtime dependencies: it only uses Node's built-in modules. Stay on `reiscorp/local` for the office version
 > described here; the differences from the upstream project are listed in
-> [What's different in our fork](#whats-different-in-our-fork).
+> [What's different in our fork](#whats-different-in-this-fork).
 
 ### 2. Start Habblaud
 
@@ -170,6 +261,19 @@ npm start
 Open **http://localhost:4747**. For development, use `npm run dev` (server + Vite with hot reload).
 
 Now open Claude Code in any project and watch your agent arrive by elevator. 🎉
+
+### 2b. Habbo art (optional, local only)
+
+The Habbo avatars and furniture are **not in the repository**. To see them, download them once to your computer:
+
+```bash
+npm run habbo:assets     # avatar pieces, ~71 MB, into ~/.habblaud/habbo-assets
+npm run habbo:furni      # furniture, ~0.4 MB, into ~/.habblaud/habbo-furni
+npm run docker:up        # rebuild so the container picks them up (Node mode: restart npm start)
+```
+
+Both commands can be interrupted and run again (what already came is not downloaded twice). Without them the office
+works with its built-in figures and furniture. See [Third-party assets and trademarks](#third-party-assets-and-trademarks).
 
 ### 3. Install the Habblaud mod in Claude Code (recommended)
 
@@ -325,6 +429,10 @@ npm run docker:up        # ou: npm run build && npm start (e depois npm run mod:
 > package-lock.json", run `git checkout -- package-lock.json` and try again: up to 0.4.0, `npm install` changed that
 > file.
 
+> **In this fork:** stay on `reiscorp/local` (`git pull` while on that branch). The new-version check compares with the
+> releases of the upstream project, which this fork doesn't follow release by release: ignore that badge or turn the
+> check off with `HABBLAUD_UPDATE_CHECK=0`. If the art changed, run `npm run habbo:assets` and `npm run habbo:furni` again.
+
 `docker:up` also updates the mod in the accounts where it's already installed (it never installs it on its own) and tells you:
 "Mod updated to 0.3.0 on Account D; open sessions: /reload-plugins". In Node mode, run `npm run mod:install`
 after updating. To skip checking GitHub, use `HABBLAUD_UPDATE_CHECK=0` (in `.env`, for Docker).
@@ -370,7 +478,7 @@ showing an error (and the hook, failing silently). `mod:install`, which removes 
 uninstallers leave `settings.json.habblaud-backup-<data>` copies in each account's folder (e.g.
 `~/.claude/`); delete them if you no longer need them.
 
-## What's different in our fork
+## Fork details
 
 This is the ReisCorp fork of the MIT-licensed [upstream project](https://github.com/marmottajr/habblaud). The
 `reiscorp/local` branch adds these browser-side changes; the server, the Claude Code, Codex and OpenCode data sources
@@ -1326,6 +1434,20 @@ Docker Desktop only shares some Mac folders with containers (by default `/Users`
 `npm run docker:up`.
 
 </details>
+
+## Third-party assets and trademarks
+
+- **Habbo** and its art belong to **Sulake Corporation Oy**. This project is independent and **has no affiliation with,
+  or endorsement by, Sulake or Habbo**. The name is used only to describe what the fork reproduces.
+- The original pieces (avatars and furniture) are **not distributed here**. `npm run habbo:assets` and `npm run habbo:furni`
+  download them from Habbo's public servers to **your computer** (`~/.habblaud`), for personal local use; the `.swf`
+  files are read as data, never executed.
+- What **is** in git: the code that assembles them, an index of the catalogue (`habbo-figuredata.json`: piece ids and
+  names, no images) and the maps that say which Habbo item replaces which office item.
+- Also in git, under `docs/screenshots/`: **final screenshots and GIFs** of the office, which show Habbo art at small size.
+  If Sulake asks for them to be removed, they will be. Loose sprites and `.swf` files never enter the repository.
+- The rest of the art (logo, illustrations, the built-in characters and furniture) is original, as described in
+  [License](#license).
 
 ## Disclaimer
 

@@ -10,6 +10,13 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Alterado
+
+- **README do fork nos quatro idiomas:** imagens novas do escritório (modo demonstração, com nomes fictícios), GIFs do
+  escritório, do lounge, do editor de visual e da copa, a seção "O que há de diferente neste fork" (o que o fork
+  acrescenta e o que a v1.0.7 do original traz e ele ainda não tem), o passo opcional da arte do Habbo e a seção de
+  arte de terceiros e marcas.
+
 ### Corrigido
 
 - **Papel do subagente do Codex:** o papel personalizado (por exemplo, "Revisor") aparece assim que o Habblaud lê o
