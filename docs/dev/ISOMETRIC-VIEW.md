@@ -88,6 +88,9 @@ O cenário é pintado uma vez só, na abertura, e nunca é redesenhado por causa
   3. o recorte entra por cima com `source-atop`, só onde ela tem pixel, e o resultado vai para o quadro.
   O recorte fica em cache enquanto o retângulo e os pedaços da frente não mudam; o desenho da entidade, enquanto a
   assinatura dela (sprite, posição, anel, transparência), os pedaços da frente e a câmera não mudam.
+   O retângulo do recorte vem da mesma arte que é pintada: `wallOverlaySprite` (`iso-area.ts`) devolve a arte alta do
+   elevador, não a arte pequena da parede. Antes, a caixa pequena cortava a moldura e o painel do alto da porta da
+   esquerda quando havia algo na frente.
 - Resultado: o quadro é igual ao cenário vazio em todo pixel em que a entidade não pinta. Atrás de um móvel alto some
   só a parte coberta; na frente, a pessoa aparece inteira; atrás de vidro (garrafão do bebedouro, divisória de
   vidro), ela aparece através dele e o vidro não muda quando ela passa (antes, devolver o recorte inteiro misturava o
@@ -114,6 +117,8 @@ Os segmentos do layout continuam os mesmos (`face`, `south`, `cap`) e viram:
   no rodapé antigo (`y + 32`). As duas linhas da face antiga viram chão de corredor na frente dela.
 - `cap` vertical do lado oeste da área: parede alta voltada para o leste. Do lado leste: mureta baixa.
 - `south` e `cap` horizontal: mureta baixa (`LOW_WALL_H` = 10 px), as "paredes da frente cortadas".
+- Todas têm espessura `WALL_T` e ficam dentro do retângulo da área, com as laterais rentes às bordas; cada quadrado de
+  canto é de uma parede só (`wall-plan.test.ts`).
 - Vãos de porta (`doorways`) saem vazados até `DOOR_H` (58 px), com batentes.
 
 Cada parede vira um sprite (`art.isoWall`) cortado em fatias de 1 tile, cada fatia com a sua caixa. Quadros, pôsteres
@@ -312,9 +317,11 @@ página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais
 `npm run docker:up` a monta somente para leitura (`HABBLAUD_HABBO_FURNI_DIR`).
 
 - **Mesmo chão:** cada mobi ocupa o footprint do móvel que substitui; caminhos, lugares e interações não mudam.
-- **Desenho:** `habbo-furni-compose.ts` monta as camadas do .swf (sombra, cor, luz) e reduz à metade, porque o cenário
-  parado é desenhado em 1x; o resultado é um sprite comum, sem mudança no renderer. Nos assentos, as camadas com
-  `z > 0` são a frente, desenhada por cima de quem senta.
+- **Desenho:** `habbo-furni-compose.ts` monta as camadas do .swf (sombra, cor, luz) na resolução cheia (64 px). O sprite
+  vem com `scale = 0,5` (`FURNI_SCALE`), então ocupa o mesmo chão de antes; a escala viaja pela camada estática
+  (`Piece.scale` → `LayerItem.scale`, `composeLayer` amostra a arte cheia), por `drawPiece`, pelas telas das mesas e
+  pelo ponto de luz da luminária. Com zoom 2 os 64 px da arte viram 64 px na tela; sem a escala eles ocupariam o dobro
+  do footprint. Nos assentos, as camadas com `z > 0` são a frente, desenhada por cima de quem senta.
 - **Lado:** as cadeiras de escritório olham para o lado do tipo; os outros assentos, para o da variante. O mapa fixa a
   direção (`direction`) quando o mobi só serve numa delas.
 - **Mobi de 2 tiles:** o Habbo soma 1000 à profundidade das peças de cada tile seguinte; a frente é medida dentro do
@@ -332,6 +339,52 @@ página). Os avatares usam `DecompressionStream`: no iPhone, Safari 16.4 ou mais
 
 Para trocar um mobi, mude o mapa e rode `npm run habbo:furni`; confira os assentos nas quatro direções. Para voltar ao
 desenho próprio, apague `~/.habblaud/habbo-furni` e rode `npm run docker:up`.
+
+### Mobis em todo o chão
+
+Todo móvel de chão tem mobi (`habbo-furni-map.ts`); o desenho próprio só aparece sem os arquivos. O analisador lê as
+animações (`FurniSpec.animations`): `furniPieces(..., state, tick)` escolhe o quadro de cada camada, como na cabine
+(porta aberta e fechada) e no indicador piscando. O mapa também guarda `rects`: onde o jogo desenha conteúdo vivo, em px
+nativos a partir do ponto de apoio (a tela do monitor da `exe_wrkdesk`, 35x24 em `direction: 4`; a do `arcade_cab`).
+Para achar o retângulo de um monitor novo: monte o mobi ampliado com uma régua e meça. Mudaram de tamanho:
+`glass_partition` (2x1) e `glass_partition_v` (1x2, pontas do corredor), `toilet_stall` (1x1) e `pingpong_table` (2x1,
+Bubble Ping-pong). ### Itens de parede do Habbo
+
+`habbo-wall-map.ts` diz que item do Habbo faz o papel de cada item de parede e onde fica o conteúdo vivo (`rects`, em
+px nativos a partir do canto da arte desinclinada). O arquivo do Habbo vem em perspectiva: `unshearWall` devolve a vista
+de frente (a base sobe 1 px a cada 2 colunas) e o jogo inclina de novo, como faz com qualquer item de parede. O sprite
+sai com `scale` 0,5 e quem lê sprites de parede (`wallItemOrigin`, `bakeItem`, `overlayFor`, `prepOverlay`,
+`signRect`, `paintingRect`, `windowGlass`) multiplica por ele. O relógio cobre o mostrador antes dos ponteiros (o
+mobi já traz ponteiros pintados). A TV tem duas variantes (`room`, a pequena; `wide`, a tela grande do lounge).
+O elevador é a cabine `exe_elevator`: `Sprite.floorMounted` marca o item de parede que é um mobi de chão encostado
+nela, com os estados do jogo (0 a 4) mapeados nos do mobi. Para medir um item novo: `wall2.mts`-style (desinclinar,
+ampliar com régua de 8 px) e anotar o retângulo.
+
+### Resolução da arte (RASTER)
+
+O mundo continua em 16 px por tile; o que mudou foi quantas amostras cada pixel de mundo tem no desenho. `RASTER`
+(`art/api.ts`, 2 por padrão, `?raster=1` volta ao antigo) vale para:
+
+- **Camada estática** (`world/render/compose.ts`): paredes, móveis e props são pintados em `res` x `res` amostras por
+  pixel de mundo, com o dono de cada amostra e os recortes de oclusão na mesma grade. Os mobis do Habbo (64 px) entram 1:1,
+  sem reduzir antes da câmera. Se a camada passar de 16 milhões de pixels (limite de canvas do iPhone), `layerResolution`
+  baixa a resolução só dela.
+- **Arte própria** (`art/iso/kit.ts`): `Iso` rasteriza com `res` amostras; as arestas 2:1 e o contorno ficam de 1 pixel
+  da grade fina. `px`/`line`/`blob` e os padrões (tijolo, madeira) continuam do tamanho de um pixel de mundo, para a
+  forma não mudar. O sprite sai com `scale` (px de mundo por pixel da arte); quem lê sprites de móvel ou parede precisa
+  usá-lo (`Piece.scale`, `wallSlices` com `grain`, `bakeItem`). Retângulos de tela (`rects`) saem em px da arte.
+- **Pisos e chão externo** (`projectFloor`): projetados na mesma resolução.
+- **Itens de parede animados** (`prepOverlay`): o canvas do item é pintado com `RASTER` amostras (texto e ponteiros
+  ficam nítidos) e só então inclinado na parede.
+- **Zoom**: `Camera.levels()` só pousa onde cada amostra cobre pixels inteiros do dispositivo (zoom x dpr múltiplo de
+  `RASTER`); abaixo disso a camada é reduzida suavizada (`blit`).
+- **Custo medido** (escritório real, 5 salas, dpr 1): camada 1742x833 → 3484x1666 amostras; pintura dos pedaços ~134 →
+  ~215 ms; memória do navegador ~177 → ~314 MB; 60 quadros por segundo nos dois. `habblaud:layer` em
+  `performance.getEntriesByName` mostra tamanho e tempo.
+- **Ficaram em 1x** (desenhados como entidades ou por outro caminho): carros, personagens (já 64x110 nativos), telas dos
+  monitores e arte de fora do prédio (árvores, grama).
+
+Para reverter só a arte própria: `setIsoResolution(1)` em `art/index.ts`; só a camada: `?raster=1`.
 
 ### Sprites prontos antes de aparecer
 

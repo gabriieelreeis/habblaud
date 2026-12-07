@@ -683,15 +683,19 @@ export class Lighting {
     const s = wallSprites(this.art, 'window', w.variant, 0, w.seed);
     if (!s) return null;
     const o = wallItemOrigin(w, s.base);
+    const k = s.base.scale ?? 1;
     const g = s.base.rects?.glass;
-    return g ? { x: o.x + g.x, w: g.w } : { x: o.x + 3, w: s.base.canvas.width - 6 };
+    return g ? { x: o.x + g.x * k, w: g.w * k } : { x: o.x + 3 * k, w: (s.base.canvas.width - 6) * k };
   }
 
   /** Centro do bulbo da luminária (rects.glow da arte, ou um palpite pela altura). */
   private lampHead(f: FurnVis): { x: number; y: number } {
     const s = furnitureSprites(this.art, f)?.base;
     const r = s?.rects?.glow;
-    if (s && r) return { x: f.ax - s.ax + r.x + r.w / 2, y: f.ay - s.ay + r.y + r.h / 2 };
+    if (s && r) {
+      const k = s.scale ?? 1;
+      return { x: f.ax - s.ax * k + (r.x + r.w / 2) * k, y: f.ay - s.ay * k + (r.y + r.h / 2) * k };
+    }
     return { x: f.ax, y: f.ay - 33 };
   }
 

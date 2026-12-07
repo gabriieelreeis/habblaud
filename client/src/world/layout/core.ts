@@ -62,7 +62,10 @@ export function layoutReception(): AreaLayout {
   b.spot('water', 1, 8, 'up', { dy: -3 });
 
   // aberta para o corredor: divisórias de vidro nas pontas
-  for (const lx of [1, 2, 3, 12, 13, 14]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
+  for (const lx of [1, 3, 11, 13]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
+  // muretas que fecham o meio tile entre o vidro e as paredes laterais
+  b.south(0.5, 0.5, 11, wall);
+  b.south(15, 0.5, 11, wall);
   b.walk(1, 2, 14, 10);
   b.spot('talk', 6, 9, 'right', { group: 'talk:recepcao', dx: -1 });
   b.spot('talk', 7, 9, 'left', { group: 'talk:recepcao', dx: 1 });
@@ -101,7 +104,7 @@ export function layoutRestroom(): AreaLayout {
   for (let i = 0; i < 3; i++) {
     const lx = 9 + i * 2;
     const stall = b.furn('toilet_stall', lx, 2, undefined, { order: 0.3 + i * 0.05 });
-    b.spot('stall', lx, 4, 'up', { furnitureId: stall, x: b.px(lx + 1), y: b.py(4) - 3, sortY: b.py(4) - 0.5 });
+    b.spot('stall', lx, 3, 'up', { furnitureId: stall, x: b.px(lx) + TILE / 2, y: b.py(3) + 5, sortY: b.py(3) + 4 });
   }
   b.wall('poster', 1.5, 'cat', { order: 0.5 });
   b.furn('plant_small', 14, 6, 'succulent', { order: 0.2 });
@@ -126,22 +129,19 @@ export function layoutCafe(): AreaLayout {
   b.cap(0, 0, 0.5, 12, wall);
   b.cap(15.5, 0, 0.5, 12, wall);
 
-  // bancada encostada na parede norte
+  // cozinha em linha na parede norte
   b.furn('fridge', 1, 2, undefined, { order: 0.2 });
   b.spot('fridge', 1, 3, 'up', { dy: -3 });
-  b.furn('counter', 2, 2, 'drawers', { order: 0.22 });
+  b.furn('counter', 2, 2, 'plain', { order: 0.22 });
   b.furn('counter_sink', 3, 2, undefined, { order: 0.24 });
   b.spot('sink', 3, 3, 'up', { dy: -3 });
-  b.furn('counter', 4, 2, 'plain', { order: 0.26 });
+  b.furn('club_decor', 4, 2, 'stove', { order: 0.26 });
   for (const lx of [5, 6]) {
     const m = b.furn('coffee_machine', lx, 2, undefined, { order: 0.28 });
     b.spot('coffee', lx, 3, 'up', { dy: -3, furnitureId: m });
   }
   b.furn('microwave', 7, 2, undefined, { order: 0.3 });
-  b.furn('counter', 8, 2, 'drawers', { order: 0.32 });
-  b.wall('shelf_wall', 3, undefined, { order: 0.4 });
-  // cardápio do café acima das cafeteiras
-  b.wall('poster', 5.5, 'coffee', { order: 0.45 });
+  b.furn('counter', 8, 2, 'plain', { order: 0.32 });
   b.wall('clock', 7.5, undefined, { order: 0.6 });
 
   const vend = b.furn('vending_machine', 9, 2, undefined, { order: 0.34 });
@@ -154,16 +154,14 @@ export function layoutCafe(): AreaLayout {
   b.spot('window', 11, 2, 'up', { dx: 8, dy: 1 });
   b.spot('window', 13, 2, 'up', { dx: 12, dy: 1 });
 
-  // mesa comunitária comprida no centro, sobre um tapete, com cadeiras dos dois lados
-  b.rug(2.6, 4.15, 8.8, 3.7, '#b98a5e', 302);
-  b.furn('meeting_table', 4, 5, undefined, { order: 0.5 });
-  b.furn('meeting_table', 7, 5, undefined, { order: 0.51 });
+  // ilha com banquetas dos dois lados
+  b.rug(3.4, 4.4, 7.2, 4.2, '#cfd4da', 302);
   for (let i = 0; i < 6; i++) {
     const lx = 4 + i;
-    b.seat('cafe_seat', 'cafe_chair', lx, 4, 'down', 'down', { order: 0.55 + i * 0.01 });
-    b.seat('cafe_seat', 'cafe_chair', lx, 7, 'up', 'up', { order: 0.62 + i * 0.01 });
+    b.furn('counter', lx, 6, 'plain', { order: 0.5 });
+    b.seat('cafe_seat', 'stool', lx, 5, 'down', 'bar', { order: 0.45 + i * 0.01 });
+    b.seat('cafe_seat', 'stool', lx, 7, 'up', 'bar', { order: 0.62 + i * 0.01 });
   }
-  b.furn('plant_small', 3, 5, 'flower', { order: 0.52 });
 
   // mesinhas bistrô junto às janelas
   for (const [lx, ly, i] of [
@@ -176,11 +174,13 @@ export function layoutCafe(): AreaLayout {
   }
   b.furn('plant_tall', 1, 10, 'monstera', { order: 0.2 });
   b.furn('plant_tall', 14, 10, 'ficus', { order: 0.21 });
+  b.furn('plant_small', 2, 8, 'fern', { order: 0.52 });
   b.furn('trash_bin', 1, 6, undefined, { order: 0.6 });
-  b.furn('club_decor', 1, 8, 'chocomaster', { order: 0.25 });
 
   // aberta para o corredor com vidro
-  for (const lx of [1, 2, 3, 4, 5, 10, 11, 12, 13, 14]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
+  for (const lx of [1, 3, 5, 10, 12]) b.furn('glass_partition', lx, 11, 'h', { order: 0.15 });
+  b.south(0.5, 0.5, 11, wall);
+  b.south(14, 1.5, 11, wall);
   b.walk(1, 2, 14, 10);
   b.spot('talk', 7, 9, 'right', { group: 'talk:copa', dx: -1 });
   b.spot('talk', 8, 9, 'left', { group: 'talk:copa', dx: 1 });
@@ -204,7 +204,7 @@ export function layoutLounge(): AreaLayout {
   b.walk(7, 0, 3, 2);
   b.area.door = { x: COL_W + 7, y: SOUTH_Y, w: 3, h: 2 };
 
-  b.wall('tv', 4.5, undefined, { order: 0.4 });
+  b.wall('tv', 4.5, 'wide', { order: 0.4 });
   b.wall('painting', 1.75, undefined, { order: 0.5 });
 
   // sofá de costas para a câmera, de frente para a TV
@@ -220,10 +220,10 @@ export function layoutLounge(): AreaLayout {
   b.seat('armchair', 'armchair', 6, 4, 'left', 'left', { order: 0.56 });
 
   // ping-pong (jogadores nas pontas oeste/leste)
-  b.furn('pingpong_table', 10, 6, undefined, { order: 0.4 });
+  b.furn('pingpong_table', 11, 7, undefined, { order: 0.4 });
   const ppY = b.py(7) + 5;
   const ppSort = b.py(8) + SEATED_SORT_BIAS;
-  b.spot('pingpong', 9, 7, 'right', { x: b.px(10) - 8, y: ppY, group: 'pingpong', sortY: ppSort });
+  b.spot('pingpong', 10, 7, 'right', { x: b.px(11) - 8, y: ppY, group: 'pingpong', sortY: ppSort });
   b.spot('pingpong', 13, 7, 'left', { x: b.px(13) + 8, y: ppY, group: 'pingpong', sortY: ppSort });
 
   // fliperamas e estantes
@@ -248,7 +248,7 @@ export function layoutLounge(): AreaLayout {
   b.spot('talk', 11, 9, 'right', { group: 'talk:lounge', dx: -1 });
   b.spot('talk', 12, 9, 'left', { group: 'talk:lounge', dx: 1 });
   // torcida do ping-pong: atrás da mesa, de frente para a câmera
-  b.spot('watch', 10, 5, 'down', { group: 'watch:pingpong', dx: 2 });
-  b.spot('watch', 12, 5, 'down', { group: 'watch:pingpong', dx: -2 });
+  b.spot('watch', 11, 6, 'down', { group: 'watch:pingpong', dx: 2 });
+  b.spot('watch', 12, 6, 'down', { group: 'watch:pingpong', dx: -2 });
   return b.build();
 }

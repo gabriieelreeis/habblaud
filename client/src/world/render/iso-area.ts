@@ -1,10 +1,12 @@
 // Visuais isométricos de uma área: piso projetado, paredes fatiadas por tile (com os itens fixos já pintados) e
 // os itens de parede animados, cada um com a caixa do chão usada na ordem de desenho (../iso.ts).
-import { TILE, type ArtModule, type FurnitureKind, type Sprite } from '../../art/api';
+import { TILE, type ArtModule, type FurnitureKind, type Sprite, RASTER } from '../../art/api';
+import { layerResolution } from './compose';
 import { FLOOR_MATRIX, LOW_WALL_H, WALL_H, WALL_T, isoBounds, isoX, isoY, wallSlices, type Box, type IsoRect, type Sortable } from '../iso';
 import type { AreaLayout } from '../layout/types';
 import type { SeasonalTheme } from '../api';
 import type { WorldAssets } from '../assets';
+import { NORTH_Y } from '../constants';
 import { seasonalWallStyle } from './seasonal';
 import { wallPlan } from './wall-plan';
 import { pickWallArt, toWallVis, wallSprites, type FurnVis, type WallVis } from './scene';
@@ -28,6 +30,8 @@ export interface Piece extends Sortable {
   /** Canto superior esquerdo no plano isométrico. */
   dx: number;
   dy: number;
+  /** Pixels de mundo por pixel do desenho (mobis do Habbo em resolução cheia). */
+  scale?: number;
   areaId: string | null;
   f?: FurnVis;
 }
@@ -44,6 +48,8 @@ export interface WallOverlay extends Sortable {
 
 export interface IsoAreaVis {
   floor: HTMLCanvasElement;
+  /** Amostras do piso por pixel de mundo (o canvas tem `floorRes` x o tamanho do piso). */
+  floorRes: number;
   /** Canto superior esquerdo do piso projetado. */
   fx: number;
   fy: number;
@@ -58,7 +64,7 @@ export const DYNAMIC_WALL: ReadonlySet<FurnitureKind> = new Set<FurnitureKind>([
 
 /** Quanto (px) os itens sobem na parede alta: a arte deles foi feita para a face antiga, de 2 tiles. */
 export function wallLift(kind: FurnitureKind): number {
-  if (kind === 'sign') return 28;
+  if (kind === 'sign') return 38;
   if (kind === 'elevator') return 0;
   if (kind === 'light_switch') return 6;
   return 18;
@@ -74,14 +80,16 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
 }
 
 /** Projeta um canvas do plano de mundo (canto em `x`, `y`) no chão isométrico. */
-export function projectFloor(src: CanvasImageSource, x: number, y: number, w: number, h: number): { c: HTMLCanvasElement; x: number; y: number } {
+export function projectFloor(src: CanvasImageSource, x: number, y: number, w: number, h: number): { c: HTMLCanvasElement; x: number; y: number; res: number } {
   const r = isoBounds({ x0: x, y0: y, x1: x + w, y1: y + h });
   const ix = Math.floor(r.x);
   const iy = Math.floor(r.y);
-  const [c, ctx] = canvas(r.w + 2, r.h + 2);
-  ctx.setTransform(FLOOR_MATRIX[0], FLOOR_MATRIX[1], FLOOR_MATRIX[2], FLOOR_MATRIX[3], -ix, -iy);
+  // o piso é projetado com as mesmas amostras por pixel de mundo da camada estática: as arestas 2:1 saem finas
+  const res = layerResolution(Math.ceil(r.w + 2), Math.ceil(r.h + 2));
+  const [c, ctx] = canvas((r.w + 2) * res, (r.h + 2) * res);
+  ctx.setTransform(FLOOR_MATRIX[0] * res, FLOOR_MATRIX[1] * res, FLOOR_MATRIX[2] * res, FLOOR_MATRIX[3] * res, -ix * res, -iy * res);
   ctx.drawImage(src, x, y, w, h);
-  return { c, x: ix, y: iy };
+  return { c, x: ix, y: iy, res };
 }
 
 /** Matriz que inclina um sprite de parede (frente) no plano da parede: `skew` px para baixo por px para a direita. */
@@ -99,15 +107,18 @@ interface Plane {
 
 /** Fatias de 1 tile de um sprite de parede, cada uma com a sua caixa no chão. */
 function slices(sp: Sprite, src: CanvasImageSource, plane: Plane, thick: number, kind: PieceKind, areaId: string, bias = 0): Piece[] {
-  return wallSlices(sp.ax, sp.ay, sp.canvas.width, sp.canvas.height, plane, thick, TILE).map((q) => ({
+  // a parede em alta resolução tem menos de 1 px de mundo por pixel: as fatias saem em px de mundo e o recorte, em px da arte
+  const k = sp.scale ?? 1;
+  return wallSlices(sp.ax * k, sp.ay * k, sp.canvas.width * k, sp.canvas.height * k, plane, thick, TILE, RASTER).map((q) => ({
     kind,
     src,
-    sx: q.sx0,
+    sx: q.sx0 / k,
     sy: 0,
     sw: q.sx1 - q.sx0,
-    sh: sp.canvas.height,
+    sh: sp.canvas.height * k,
     dx: q.dx,
     dy: q.dy,
+    ...(k !== 1 ? { scale: k } : {}),
     box: q.box,
     rect: q.rect,
     bias,
@@ -131,10 +142,16 @@ function own(art: ArtModule, sp: Sprite): [HTMLCanvasElement, CanvasRenderingCon
 
 /** Desenha um item fixo (quadro, pôster, prateleira) inclinado no canvas de uma parede voltada para o sul. */
 function bakeItem(ctx: CanvasRenderingContext2D, wallSp: Sprite, plane: Plane, item: WallVis, s: Sprite, thick: number): void {
-  const X = wallSp.ax + item.cx - plane.a0 - thick;
-  const Y = wallSp.ay + (item.cx - plane.a0 + thick) / 2 - wallLift(item.kind);
+  // o canvas da parede pode ter mais de 1 pixel por pixel de mundo: a inclinação é calculada em px de mundo e depois ampliada
+  const kw = wallSp.scale ?? 1;
+  const ks = s.scale ?? 1;
+  const X = wallSp.ax * kw + item.cx - plane.a0 - thick;
+  const Y = wallSp.ay * kw + (item.cx - plane.a0 + thick) / 2 - wallLift(item.kind);
+  const m = shearMatrix(X, Y, { ax: s.ax * ks, ay: s.ay * ks });
   ctx.save();
-  ctx.setTransform(...shearMatrix(X, Y, s));
+  ctx.setTransform(m[0] / kw, m[1] / kw, m[2] / kw, m[3] / kw, m[4] / kw, m[5] / kw);
+  // o desenho do item pode ter menos de 1 px de mundo por pixel
+  ctx.scale(ks, ks);
   ctx.drawImage(s.canvas, 0, 0);
   ctx.restore();
 }
@@ -158,6 +175,8 @@ export function buildIsoArea(art: ArtModule, layout: AreaLayout, floorSrc: HTMLC
       wctx.fillRect(seg.x, seg.y, seg.w, 2 * TILE);
     }
   }
+  // atrás da face das salas do norte não há prédio: sem piso ali, senão sobra uma aba além da ponta leste
+  if (r.y === NORTH_Y) wctx.clearRect(px.x, px.y, px.w, 2 * TILE - WALL_T);
   const pf = projectFloor(world, px.x, px.y, px.w, px.h);
 
   // ---- paredes
@@ -166,7 +185,7 @@ export function buildIsoArea(art: ArtModule, layout: AreaLayout, floorSrc: HTMLC
   const planes: IsoAreaVis['planes'] = [];
   const items = layout.wallItems.map((it) => toWallVis(it, layout.id));
   const isoWall = art.isoWall?.bind(art);
-  if (!isoWall) return { floor: pf.c, fx: pf.x, fy: pf.y, walls, overlays, planes };
+  if (!isoWall) return { floor: pf.c, floorRes: pf.res, fx: pf.x, fy: pf.y, walls, overlays, planes };
   for (const p of wallPlan(layout)) {
     const plane = p.plane;
     const sp = isoWall(seasonalWallStyle(theme, p.seg.style), p.spec);
@@ -200,26 +219,40 @@ export function buildIsoArea(art: ArtModule, layout: AreaLayout, floorSrc: HTMLC
     }
     walls.push(...slices(sp, c, plane, WALL_T, PieceKind.Wall, layout.id));
   }
-  return { floor: pf.c, fx: pf.x, fy: pf.y, walls, overlays, planes };
+  return { floor: pf.c, floorRes: pf.res, fx: pf.x, fy: pf.y, walls, overlays, planes };
+}
+
+/** Sprite que de fato é pintado na overlay: o elevador alto, não a arte pequena da parede. */
+export function wallOverlaySprite(art: ArtModule, w: WallVis): Sprite | null {
+  return (w.kind === 'elevator' ? art.isoWallSprite?.(w.kind, w.variant, 0, w.seed) : null)
+    ?? wallSprites(art, w.kind, w.variant, 0, w.seed)?.base
+    ?? null;
 }
 
 /** Item animado de parede: âncora no plano isométrico e caixa no chão (para a ordem de desenho). */
 function overlayFor(art: ArtModule, w: WallVis, plane: Plane, on: 'face' | 'low'): WallOverlay {
-  const s = wallSprites(art, w.kind, w.variant, 0, w.seed)?.base;
-  const half = s ? s.canvas.width / 2 : TILE;
-  const box: Box =
-    on === 'face'
+  const s = wallOverlaySprite(art, w);
+  const k = s?.scale ?? 1;
+  const half = s ? (s.canvas.width * k) / 2 : TILE;
+  const box: Box = s?.floorMounted
+    ? { x0: w.cx - TILE / 2, y0: plane.at, x1: w.cx + TILE / 2, y1: plane.at + TILE }
+    : on === 'face'
       ? { x0: w.cx - half, y0: plane.at - WALL_T, x1: w.cx + half, y1: plane.at }
       : { x0: w.cx - 4, y0: plane.at - 4, x1: w.cx + 4, y1: plane.at };
   const lift = on === 'face' ? wallLift(w.kind) : LOW_WALL_H;
   const ax = isoX(w.cx, on === 'face' ? plane.at : plane.at - 2);
   const ay = isoY(w.cx, on === 'face' ? plane.at : plane.at - 2, lift);
-  const sw = s ? s.canvas.width : 2 * TILE;
-  const sh = s ? s.canvas.height : 2 * TILE;
-  const sax = s ? s.ax : TILE;
-  const say = s ? s.ay : 2 * TILE;
+  const sw = s ? s.canvas.width * k : 2 * TILE;
+  const sh = s ? s.canvas.height * k : 2 * TILE;
+  const sax = s ? s.ax * k : TILE;
+  const say = s ? s.ay * k : 2 * TILE;
   const skew = on === 'face' ? 0.5 : 0;
   const rect: IsoRect = { x: ax - sax, y: ay - say - skew * sax, w: sw, h: sh + skew * sw };
+  if (s?.floorMounted) {
+    const dx = isoX(box.x0, box.y0) - s.ax * k;
+    const dy = isoY(box.x0, box.y0) - s.ay * k;
+    return { w, on, ax, ay, box, rect: { x: dx, y: dy, w: sw, h: sh }, bias: 0.5 };
+  }
   // na parede do fundo, o item fica sempre à frente das fatias da própria parede
   return { w, on, ax, ay, box, rect, bias: on === 'face' ? 100 : 0.5 };
 }

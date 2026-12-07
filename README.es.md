@@ -413,7 +413,8 @@ OpenCode y el protocolo de Habblaud World siguen siendo los mismos.
     Habbo, sorteada por su id (la misma en cada reinicio). El agente principal conserva el aspecto elegido en el editor.
   - **Furnis de Habbo:** ejecuta `npm run habbo:furni` (~0,4 MB) antes de `npm run docker:up` y la mayoría de los
     muebles pasa a ser furni de Habbo; las pantallas de las mesas y los objetos animados siguen funcionando. Sin los
-    archivos, quedan los muebles propios.
+    archivos, quedan los muebles propios. Los furnis usan la imagen completa de 64 px: con zoom 2 los detalles se ven
+    como en Habbo.
 - **Modelo, esfuerzo y envío inmediato:** el panel muestra y cambia el modelo y el esfuerzo de cada sesión; el cuadro
   de mensajes ofrece **Enviar ahora** en Claude Code, y vuelve a la cola si esa versión no admite el campo.
 

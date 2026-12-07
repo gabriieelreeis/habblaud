@@ -120,21 +120,19 @@ export function renderIsoWall(style: WallStyle, o: IsoWallOpts): BufSprite {
     }
     return wallShade(style, u, v, h, seed, dim);
   };
-  const top = (u: number, v: number, w: number, h: number): string => {
-    const along = south ? u : v;
-    const across = south ? v : u;
-    const len = south ? w : h;
-    if (across < 1) return shade(cap, 0.1);
-    if (along < 1 || along >= len - 1) return shade(cap, 0.04);
-    return cap;
-  };
+  // só as bordas de trás são realçadas: um realce nas pontas marcaria a emenda entre duas paredes
+  const top = (u: number, v: number): string => (v < 1 || (!south && u < 1) ? shade(cap, 0.1) : cap);
+  // a ponta da parede (a outra face visível da caixa)
+  const end = (_u: number, v: number): string => shade(style.base, (v < 1 ? -0.1 : -0.14) + (south ? -0.04 : 0.05));
   if (south) {
     // vão: o lado de dentro do batente oeste aparece pela porta
     for (const d of o.doorways ?? []) s.east(0, T, d[0], 0, doorTop, shade(style.base, -0.1));
+    if (!inDoor(o.doorways, L - 1)) s.east(0, T, L, 0, H, end);
     s.south(0, L, T, 0, H, face);
     s.top(0, 0, L, T, H, top);
   } else {
     for (const d of o.doorways ?? []) s.south(0, T, d[0], 0, doorTop, shade(style.base, -0.02));
+    if (!inDoor(o.doorways, L - 1)) s.south(0, T, L, 0, H, end);
     s.east(0, L, T, 0, H, face);
     s.top(0, 0, T, L, H, top);
   }

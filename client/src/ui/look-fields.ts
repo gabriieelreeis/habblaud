@@ -3,13 +3,13 @@
 // escolha (regras em habbo-model.ts). Colar uma figura pronta é um extra. Mesma forma pública do AppearanceFields
 // (preview, groups, value, set, onChange); quem usa guarda o nome, salva e decide o que mandar.
 import { SCREEN_DIRS, type ScreenDir } from '../art/avatar/render';
-import { avatarCanvas2, poseFrameCount, poseFrameDuration, AVATAR_H, AVATAR_W } from '../art';
+import { avatarCanvas2, AVATAR_H, AVATAR_W } from '../art';
 import { habboSprite, habboThumb, toCanvas } from '../art/avatar/habbo';
 import { lookFromAppearance } from '../art/avatar/from-appearance';
 import { parseFigure, type LookParts } from '../../../shared/appearance';
 import type { Appearance } from '../art/api';
 import { tr } from '../../../shared/i18n';
-import { h, prefersReducedMotion, setHidden, setText } from './dom';
+import { h, setHidden, setText } from './dom';
 import {
   HABBO_TABS,
   HEAD_TYPES,
@@ -35,9 +35,7 @@ const PREVIEW_SCALE = 3;
 /** A prévia mostra da linha 2 em diante da folha (o resto é espaço vazio acima do chapéu mais alto). */
 const PREVIEW_TOP = 2;
 /** A cada quantos ms o giro automático avança uma direção, e quanto tempo sem mexer antes de recomeçar. */
-const SPIN_MS = 2600;
 const REPAINT_MS = 500;
-const IDLE_MS = 5000;
 const GENDERS: readonly HabboGender[] = ['M', 'F'];
 
 /** Recorte da miniatura no quadro montado (64 x 110): a largura e o topo de cada categoria. */
@@ -61,7 +59,7 @@ function loadCatalog(): Promise<HabboCatalog> {
 let uid = 0;
 
 export class LookFields {
-  /** Prévia: personagem girando (canvas), botões de girar e "Aleatório". */
+  /** Prévia: personagem parado, de pé (canvas), botões de girar e "Aleatório". */
   readonly preview: HTMLElement;
   /** Gênero, abas, cores e peças da aba escolhida. */
   readonly groups: HTMLElement;
@@ -70,10 +68,6 @@ export class LookFields {
   private gender: HabboGender = 'M';
   private tab = 0;
   private view = 0;
-  private frame = 0;
-  private lastTouch = 0;
-  private timer: ReturnType<typeof setInterval> | null = null;
-  private lastSpin = 0;
   private repaint: ReturnType<typeof setTimeout> | null = null;
   /** Do que depende a grade em tela: só é refeita quando isto muda (a rolagem fica onde estava). */
   private gridKey = '';
@@ -169,7 +163,6 @@ export class LookFields {
     this.showFigureError(null);
     this.syncGender();
     this.paint();
-    this.startSpin();
     void loadCatalog().then(
       (catalog) => {
         this.catalog = catalog;
@@ -250,7 +243,6 @@ export class LookFields {
     if (figure) pieces.figure = figure;
     else delete pieces.figure;
     this.draft = { ...this.draft, pieces: Object.keys(pieces).length ? pieces : undefined };
-    this.touch();
     this.paint();
     this.onChange(this.draft);
   }
@@ -261,14 +253,8 @@ export class LookFields {
   }
 
   private turn(step: number): void {
-    this.touch();
     this.view = (this.view + step + SCREEN_DIRS.length) % SCREEN_DIRS.length;
     this.drawPreview();
-  }
-
-  private touch(): void {
-    this.lastTouch = Date.now();
-    this.startSpin();
   }
 
   // ------------------------------------------------------------------ desenho
@@ -314,7 +300,6 @@ export class LookFields {
 
   private selectTab(i: number, focus: boolean): void {
     this.tab = i;
-    this.touch();
     this.paintTabs();
     if (focus) this.tabButtons[i]?.focus();
     this.paintPanel();
@@ -470,7 +455,7 @@ export class LookFields {
     buttons[(from + step + buttons.length) % buttons.length].focus();
   }
 
-  // ------------------------------------------------------------------ prévia animada
+  // ------------------------------------------------------------------ prévia (parada, de pé)
 
   private drawPreview(): void {
     const a = this.draft;
@@ -484,10 +469,9 @@ export class LookFields {
       const g = c.getContext('2d');
       if (!g) return;
       const view: ScreenDir = SCREEN_DIRS[this.view];
-      const pose = prefersReducedMotion() ? 'stand' : 'walk';
       const figure = a.pieces?.figure;
       if (figure) {
-        const sprite = habboSprite(figure, view, { pose, frame: this.frame % poseFrameCount(pose), seated: false, held: 'none', look: lookFromAppearance(a) });
+        const sprite = habboSprite(figure, view, { pose: 'stand', frame: 0, seated: false, held: 'none', look: lookFromAppearance(a) });
         if (sprite) {
           g.imageSmoothingEnabled = false;
           g.clearRect(0, 0, w, hgt);
@@ -499,7 +483,7 @@ export class LookFields {
         if (this.habboShown) return;
       }
       this.habboShown = false;
-      const sheet = avatarCanvas2(a, view, pose, this.frame % poseFrameCount(pose));
+      const sheet = avatarCanvas2(a, view, 'stand', 0);
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, w, hgt);
       g.drawImage(sheet, 0, PREVIEW_TOP, AVATAR_W, AVATAR_H - PREVIEW_TOP, 0, 0, w, hgt);
@@ -509,37 +493,12 @@ export class LookFields {
     }
   }
 
-  /** Sem a animação (movimento reduzido), redesenha quando a imagem do Habbo já deve ter chegado. */
+  /** Redesenha quando a imagem do Habbo já deve ter chegado. */
   private repaintLater(): void {
-    if (this.timer || this.repaint || !this.canvas.isConnected) return;
+    if (this.repaint || !this.canvas.isConnected) return;
     this.repaint = setTimeout(() => {
       this.repaint = null;
       this.drawPreview();
     }, REPAINT_MS);
-  }
-
-  /** Anda no lugar e, sem ninguém mexer, gira devagar; para sozinho quando o editor some da tela. */
-  private startSpin(): void {
-    if (this.timer || !this.canvas.isConnected || typeof setInterval !== 'function' || prefersReducedMotion()) return;
-    this.lastSpin = Date.now();
-    this.timer = setInterval(() => {
-      if (!this.canvas.isConnected || this.canvas.offsetParent === null) {
-        this.stopSpin();
-        return;
-      }
-      if (typeof document !== 'undefined' && document.hidden) return;
-      this.frame++;
-      const now = Date.now();
-      if (now - this.lastTouch > IDLE_MS && now - this.lastSpin >= SPIN_MS) {
-        this.lastSpin = now;
-        this.view = (this.view + 1) % SCREEN_DIRS.length;
-      }
-      this.drawPreview();
-    }, poseFrameDuration('walk'));
-  }
-
-  private stopSpin(): void {
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
   }
 }

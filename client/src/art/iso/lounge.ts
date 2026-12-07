@@ -175,10 +175,11 @@ export function beanbag(variant: string | undefined, facing: Dir = 'down'): BufF
   const base = s.finish();
   if (facing !== 'up') return { base };
   // borda da cova: arco de baixo de uma elipse centrada acima do centro do pufe
+  const r = 1 / (base.scale ?? 1);
   const cx = base.ax;
-  const cy = base.ay + 8 - BEANBAG_DIP - 5.5;
-  const rx = 9.5;
-  const ry = 3.2;
+  const cy = base.ay + (8 - BEANBAG_DIP - 5.5) * r;
+  const rx = 9.5 * r;
+  const ry = 3.2 * r;
   const cut = (px: number): number => {
     const t = (px + 0.5 - cx) / rx;
     return Math.abs(t) < 1 ? cy + ry * Math.sqrt(1 - t * t) : cy;
@@ -193,7 +194,7 @@ export function beanbag(variant: string | undefined, facing: Dir = 'down'): BufF
       if (py - 0.5 < cut(px)) front.set(px, py, m.dk);
       else front.put(px, py, [d[i], d[i + 1], d[i + 2], d[i + 3]]);
     }
-  return { base, front: { buf: front, ax: base.ax, ay: base.ay } };
+  return { base, front: { buf: front, ax: base.ax, ay: base.ay, scale: base.scale } };
 }
 
 export function arcade(): BufFurniture {

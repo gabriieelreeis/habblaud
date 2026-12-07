@@ -10,8 +10,36 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Papel do subagente do Codex:** o papel personalizado (por exemplo, "Revisor") aparece assim que o Habblaud lê o
+  registro da sessão, mesmo quando o hook chegou antes.
+
+### Mudado
+
+- **Copa:** cozinha nova em linha, com coifa, e ilha com banquetas, viradas para ela, no lugar da mesa
+  comprida.
+
+### Corrigido
+
+- **Placas das salas:** menores, com o nome em até duas linhas, e as bolinhas das contas dentro da placa (uma caía no
+  canto do quadro).
+- **Quadro branco:** voltou a mostrar o kanban das tarefas da sala sobre o quadro do Habbo.
+- **Placa das salas:** a lousa atrás do nome voltou a ser desenhada.
+- **TV do lounge:** sem ninguém na roda, alterna futebol, novela e desenho no lugar das telas de trabalho.
+- **Braços por cima da jaqueta:** a manga do casaco cobre o braço em todas as direções, de pé, andando e sentado.
+- **Prévia do personagem parada:** no editor, o boneco fica de pé, sem andar nem girar sozinho; os botões de girar mudam só a
+  direção.
+- **Emendas das paredes:** cantos fechados, sem degrau na capa, sem vão entre salas vizinhas nem ponta de parede oca;
+  as divisórias de vidro seguem a linha das paredes e sumiu a aba de piso além da ponta leste. Saiu a passadeira cinza do
+  corredor, que parecia uma parede solta.
+
 ### Alterado
 
+- **Mobis do Habbo em resolução cheia:** os móveis passam a usar a arte de 64 px baixada do Habbo sem redução prévia; o
+  sprite ocupa o mesmo chão (meio pixel de mundo por pixel da arte), então mesas, cadeiras e sofás mantêm o lugar e a
+  profundidade de antes. Com zoom 2 os detalhes aparecem na tela como no Habbo; antes a arte era reduzida para 32 px e
+  perdia contorno e brilho. As telas das mesas e a luz da luminária acompanham a escala nova.
 - **READMEs dos quatro idiomas:** a instalação agora clona o fork `gabriieelreeis/habblaud` e usa a branch
   `reiscorp/local`, a versão do escritório. Cada README ganhou uma seção com as mudanças do fork (visão isométrica,
   cenário em camadas, personagens novos, editor de visual, modelo/esforço e Enviar agora) e o editor de personagem foi
@@ -49,6 +77,17 @@ do meio (0.**3**.0).
   completo no lounge, o Mordomo na recepção e a Chocomaster na copa. Quem divide um sofá não encobre mais o colega do
   lado errado, e a raquete de pingue-pongue fica na mão, não no rosto. Rode `npm run habbo:furni` de novo antes do
   `npm run docker:up`.
+- **Escritório só com mobis do Habbo (móveis de chão):** as mesas de trabalho são as executivas do Habbo, com a tela do
+  agente viva sobre o monitor; fliperama, pufes, cabines de banheiro (com a porta abrindo e fechando), cafeteiras sobre o
+  balcão, micro-ondas, divisórias de vidro e a mesa de pingue-pongue também. O desenho veio de 20 referências de quartos
+  do Habbo. Os itens de parede também são do Habbo (janela, relógio, quadro branco, TV, espelho, placa, pôsteres, quadro,
+  prateleira, interruptor), com o céu, a hora, as tarefas, o programa da TV e o reflexo vivos por cima, e os elevadores
+  são a cabine do Elevador Executivo. O desenho próprio só aparece se os arquivos do Habbo faltarem.
+- **Escritório em alta resolução:** os mobis do Habbo entram no tamanho nativo (64 px), sem serrilhado, e a arte própria
+  (paredes, pisos, móveis, TV, quadro, relógio) é desenhada com o dobro de amostras: arestas finas e contornos de 1
+  pixel, como no Habbo. O zoom só para onde a imagem fica nítida (2, 4 e 6 em telas comuns). Custa cerca de 140 MB a mais
+  de memória no escritório com 5 salas; em escritórios enormes a resolução cai sozinha. `?raster=1` volta ao desenho
+  anterior.
 - **Escritório com mobis do Habbo:** cadeiras, poltronas, sofás, bancos, mesas, estantes, plantas, luminária e os
   móveis da copa, da recepção e do banheiro usam mobis do Habbo, nos mesmos lugares. A tela de cada mesa continua
   mostrando o trabalho do agente, e o que tem animação ou função própria (TV, quadro, relógio, cafeteira, fliperama,
@@ -205,6 +244,10 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
+- **Topo do elevador cortado:** um dos dois elevadores da recepção aparecia só com as folhas cinzas, sem a moldura e o
+  painel do alto. A camada recortava a entidade pela caixa da arte pequena da parede, mas pintava a arte alta do
+  elevador; quando havia algo na frente, o que ficava fora da caixa era descartado. A caixa agora usa a mesma arte que
+  é pintada.
 - **Editar o visual pelo celular:** o acesso remoto não permitia editar personagens (o lápis ficava escondido e o
   servidor recusava a gravação). Agora a edição vale em qualquer sessão remota com login, menos com `none` em
   `HABBLAUD_REMOTE_ALLOW`. No celular, **Editar visual** abre uma tela cheia própria, com a prévia sempre à vista,

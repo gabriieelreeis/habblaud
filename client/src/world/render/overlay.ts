@@ -4,6 +4,7 @@
 // Organização: tudo o que flutua (placas, pílulas, balões, etiquetas) disputa espaço na tela.
 // Os itens são POSICIONADOS em ordem decrescente de prioridade (quem chega depois desvia, vira
 // só o ícone ou é descartado) e DESENHADOS em ordem crescente (o mais importante fica por cima).
+import { splitSignName } from './sign-name';
 import { TILE } from '../../art/api';
 import type { WorldOptions } from '../api';
 import type { Camera } from '../camera';
@@ -510,36 +511,40 @@ export class Overlay {
 
   private drawSignText(text: string, x: number, y: number, w: number, h: number, dark: boolean, accounts: string[]): void {
     const { ctx } = this;
-    // encolhe a fonte até 7px; abaixo disso, corta com reticências
-    let size = Math.min(18, Math.max(7, Math.floor(h * 0.72)));
-    let font = signFont(size);
-    while (size > 7 && this.measure(font, text) > w - 4) {
-      size--;
-      font = signFont(size);
-    }
-    const t = this.fit(font, text, w - 4);
+    // encolhe a fonte; se ainda não couber, quebra em 2 linhas antes de cortar com reticências
+    const max = w - 4;
+    let size = Math.min(18, Math.max(7, Math.floor(h * 0.5)));
+    while (size > 8 && this.measure(signFont(size), text) > max) size--;
+    let lines = [text];
+    if (this.measure(signFont(size), text) > max && h >= 18) lines = splitSignName(text);
+    if (lines.length > 1) size = Math.max(7, Math.min(size, Math.floor(h * 0.38)));
+    const font = signFont(size);
     ctx.font = font;
     ctx.textAlign = 'center';
     const cx = Math.round(x + w / 2);
-    const cy = Math.round(y + h / 2) + 0.5;
-    ctx.fillStyle = dark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.45)';
-    ctx.fillText(t, cx, cy + 1);
-    ctx.fillStyle = dark ? '#f5f1e6' : '#26303e';
-    ctx.fillText(t, cx, cy);
+    lines.forEach((line, i) => {
+      const t = this.fit(font, line, max);
+      ctx.font = font;
+      const cy = Math.round(y + h / 2 + (i - (lines.length - 1) / 2) * (size + 1)) + 0.5;
+      ctx.fillStyle = dark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.45)';
+      ctx.fillText(t, cx, cy + 1);
+      ctx.fillStyle = dark ? '#f5f1e6' : '#26303e';
+      ctx.fillText(t, cx, cy);
+    });
     ctx.textAlign = 'left';
-    // contas presentes: bolinhas na cor da conta, no canto da placa
-    const r = Math.max(2.5, Math.min(4, h * 0.22));
-    let dx = x + w + r + 3;
+    // contas presentes: bolinhas na cor da conta, dentro do canto de baixo da placa (fora dela cairiam no quadro ao lado)
+    const r = Math.max(2, Math.min(3, h * 0.08));
+    let dx = x + w - r - 2;
     for (const id of accounts) {
       const acc = this.sim.accounts.get(id);
       if (!acc) continue;
-      accountDot(ctx, dx, y + h / 2, r, acc);
+      accountDot(ctx, dx, y + h - r - 2, r, acc);
       ctx.beginPath();
-      ctx.arc(dx, y + h / 2, r, 0, Math.PI * 2);
+      ctx.arc(dx, y + h - r - 2, r, 0, Math.PI * 2);
       ctx.lineWidth = 1;
       ctx.strokeStyle = 'rgba(20,24,36,0.65)';
       ctx.stroke();
-      dx += r * 2 + 2;
+      dx -= r * 2 + 2;
     }
   }
 

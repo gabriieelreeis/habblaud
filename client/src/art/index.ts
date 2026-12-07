@@ -6,6 +6,8 @@
 import { LOOK_KEYS, partsKey, type AgentParts, type AppearanceParts, type LookParts } from '../../../shared/appearance';
 import { hash32 } from '../../../shared/hash';
 import {
+  FURNITURE,
+  RASTER,
   TILE,
   type Appearance,
   type ArtModule,
@@ -34,8 +36,9 @@ import { drawBoard, drawClock, drawScreen, drawWindowView, footballLance } from 
 import { normalizeFurniture, renderFurniture } from './furniture/index';
 import { renderIcon } from './icons';
 import { renderIsoFurniture } from './iso/index';
+import { setIsoResolution } from './iso/kit';
 import { renderIsoWall, renderLowWall } from './iso/walls';
-import { furniImages, type FurniLayerImage } from './furni/habbo-furni';
+import { FURNI_SCALE, elevatorImage, furniImages, wallImage, type FurniLayerImage } from './furni/habbo-furni';
 import { renderDeskTop } from './iso/index';
 import { renderIsoCar } from './iso/car';
 import { isoSeatPlacement } from './iso/seats';
@@ -56,6 +59,9 @@ export { hash32 };
 export { AVATAR_H, AVATAR_W } from './avatar/render';
 export { drawBoard, drawClock, drawScreen, drawWindowView, footballLance };
 export { editorConflict, editorOptions, fitToOptions, type EditorOptions } from './character/appearance';
+
+// a arte própria é desenhada com as mesmas amostras por pixel de mundo da camada estática
+setIsoResolution(RASTER);
 
 // ------------------------------------------------------------------ canvas e cache
 
@@ -95,7 +101,7 @@ const spriteBufs = new WeakMap<HTMLCanvasElement, PixelBuf>();
 function toSprite(s: BufSprite, keepPixels = false): Sprite {
   const canvas = toCanvas(s.buf);
   if (keepPixels) spriteBufs.set(canvas, s.buf);
-  return { canvas, ax: s.ax, ay: s.ay, rects: s.rects, opaque: opaqueRect(s.buf) };
+  return { canvas, ax: s.ax, ay: s.ay, rects: s.rects, opaque: opaqueRect(s.buf), ...(s.scale ? { scale: s.scale } : {}) };
 }
 
 /** Pixels RGBA de um sprite de móvel ou parede, quando a arte ainda tem o buffer dele. */
@@ -198,6 +204,13 @@ export function furnitureSprites(kind: FurnitureKind, variant?: string, state?: 
   const n = normalizeFurniture(kind, variant, state, opts.seed);
   const key = `${kind}|${n.variant ?? '-'}|${n.state}|${n.vseed}`;
   return furnCache.get(key, () => {
+    // item de parede do Habbo: de frente, na escala dos mobis; o jogo o inclina na parede
+    const wall = FURNITURE[kind].mount === 'wall' ? wallImage(kind, n.variant) : null;
+    if (wall) {
+      const base = layerSprite(wall);
+      if (wall.rects) base.rects = wall.rects;
+      return { base };
+    }
     const f = renderFurniture(kind, n.variant, n.state, n.vseed);
     return { base: toSprite(f.base, true), front: f.front ? toSprite(f.front, true) : undefined };
   });
@@ -215,7 +228,23 @@ function layerSprite(image: FurniLayerImage): Sprite {
   canvas.width = pixels.width;
   canvas.height = pixels.height;
   canvas.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(pixels.rgba), pixels.width, pixels.height), 0, 0);
-  return { canvas, ax: image.ax, ay: image.ay };
+  return { canvas, ax: image.ax, ay: image.ay, scale: image.scale };
+}
+
+/** Expressa um sprite na escala dos mobis do Habbo, para poder empilhá-los pela mesma âncora. */
+function atScale(s: Sprite, scale: number): Sprite {
+  const k = (s.scale ?? 1) / scale;
+  if (k === 1) return s;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(s.canvas.width * k);
+  canvas.height = Math.round(s.canvas.height * k);
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(s.canvas, 0, 0, canvas.width, canvas.height);
+  const rects = Object.fromEntries(
+    Object.entries(s.rects ?? {}).map(([name, r]) => [name, { ...r!, x: Math.round(r!.x * k), y: Math.round(r!.y * k), w: Math.round(r!.w * k), h: Math.round(r!.h * k) }]),
+  );
+  return { canvas, ax: Math.round(s.ax * k), ay: Math.round(s.ay * k), rects, scale };
 }
 
 /** Junta dois sprites pelas âncoras; os retângulos (as telas) vêm do de cima. */
@@ -229,7 +258,7 @@ function stack(under: Sprite, over: Sprite): Sprite {
   ctx?.drawImage(under.canvas, ax - under.ax, ay - under.ay);
   ctx?.drawImage(over.canvas, ax - over.ax, ay - over.ay);
   const rects = Object.fromEntries(Object.entries(over.rects ?? {}).map(([name, r]) => [name, { ...r!, x: r!.x + ax - over.ax, y: r!.y + ay - over.ay }]));
-  return { canvas, ax, ay, rects };
+  return { canvas, ax, ay, rects, scale: under.scale ?? over.scale };
 }
 
 /** A luz da luminária fica no topo do desenho (a cúpula). */
@@ -243,10 +272,10 @@ function lampGlow({ pixels }: FurniLayerImage): Rect {
 
 /** O móvel desenhado com o mobi do Habbo, ou null (sem mobi para ele, ou os arquivos não foram baixados). */
 function habboFurniture(kind: FurnitureKind, variant: string | undefined, state: number, seed: number, facing: Dir): FurnitureSprites | null {
-  const images = furniImages(kind, variant, facing);
+  const images = furniImages(kind, variant, facing, undefined, state);
   if (!images) return null;
-  let base = layerSprite(images.base);
-  if (kind === 'desk' || kind === 'desk_back') base = stack(base, toSprite(renderDeskTop(kind, variant, state, seed).base));
+  const base = layerSprite(images.base);
+  if (images.rects) base.rects = images.rects;
   if (kind === 'floor_lamp') base.rects = { glow: lampGlow(images.base) };
   return { base, front: images.front && layerSprite(images.front) };
 }
@@ -329,6 +358,10 @@ export function isoWall(style: WallStyle, spec: IsoWallSpec): Sprite {
 export function isoWallSprite(kind: FurnitureKind, _variant: string | undefined, state: number, _seed: number): Sprite | null {
   if (kind !== 'elevator') return null;
   const st = Math.max(0, Math.min(4, Math.round(state)));
+  // a cabine do Habbo: a abertura anima pelo relógio (passos de 60 ms)
+  const tick = st >= 1 && st <= 3 ? Math.floor(Date.now() / 60) % 33 : 0;
+  const habbo = elevatorImage(st, tick);
+  if (habbo) return isoWallCache.get(`elevator-habbo|${st}|${tick}`, () => ({ ...layerSprite(habbo), floorMounted: true }));
   return isoWallCache.get(`elevator|${st}`, () => toSprite(renderTallElevator(st), true));
 }
 
