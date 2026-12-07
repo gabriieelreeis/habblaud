@@ -693,15 +693,6 @@ export class Renderer {
       if (visible(r)) push(K.Car, { x0: car.x - 14, y0: car.y - 5, x1: car.x + 14, y1: car.y + 5 }, r, car, null);
     }
     const sorted = isoSort(ents);
-
-    if (layer) {
-      const l = layer;
-      const x0 = Math.max(l.x, Math.floor(vx0));
-      const y0 = Math.max(l.y, Math.floor(vy0));
-      const x1 = Math.min(l.x + l.c.width, Math.ceil(vx1));
-      const y1 = Math.min(l.y + l.c.height, Math.ceil(vy1));
-      if (x1 > x0 && y1 > y0) ctx.drawImage(l.c, x0 - l.x, y0 - l.y, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
-    }
     this.iconCount = 0;
     this.tvRects.clear();
     for (const e of sorted) {

@@ -171,13 +171,13 @@ describe('detecção de contas', () => {
     expect(JSON.stringify(accs)).not.toContain('nao-pode-vazar');
   });
 
-  it('uma conta só se chama "Claude Code" (como a do Codex); com várias, "Conta <atalho>"', () => {
+  it('a conta se chama "Conta <atalho>", ou o nome dado em HABBLAUD_ACCOUNTS', () => {
     const tmp = tempDir();
     try {
       const home = tmp.dir;
       mkdirSync(join(home, '.claude', 'projects'), { recursive: true });
       const [only] = detectAccounts([join(home, '.claude')], { home, env: {} });
-      expect(only).toMatchObject({ short: 'A', name: 'Claude Code' });
+      expect(only).toMatchObject({ short: 'A', name: 'Conta A' });
       const named = detectAccounts([join(home, '.claude')], { home, env: { HABBLAUD_ACCOUNTS: JSON.stringify([{ id: '.claude', name: 'Trabalho' }]) } });
       expect(named[0].name).toBe('Trabalho');
     } finally {

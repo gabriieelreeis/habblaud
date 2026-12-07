@@ -124,8 +124,7 @@ export class NameStore {
       return used.has(stored.name) ? pickName(key, used) : { name: stored.name, look: stored.look };
     }
     const person = pickName(key, used);
-    // Nome trocado por conflito: a aparência guardada continua (é ela que reconhece o agente).
-    this.remember(key, person, stored?.seed !== undefined ? { seed: stored.seed, parts: stored.parts } : undefined);
+    this.remember(key, person);
     return person;
   }
 
