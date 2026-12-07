@@ -10,6 +10,11 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Papel do subagente do Codex:** o papel personalizado (por exemplo, "Revisor") aparece assim que o Habblaud lê o
+  registro da sessão, mesmo quando o hook chegou antes.
+
 ### Mudado
 
 - **Copa:** cozinha nova em linha, com coifa, e ilha com banquetas, viradas para ela, no lugar da mesa
