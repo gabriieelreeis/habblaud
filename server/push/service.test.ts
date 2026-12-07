@@ -36,7 +36,8 @@ describe('loadVapidKeys', () => {
   it('gera o par na primeira vez, a 600', () => {
     const d = dir();
     const keys = loadVapidKeys(d, {});
-    expect(statSync(join(d, KEY_FILE)).mode & 0o777).toBe(0o600);
+    // No Windows o stat devolve 0666: o sistema não guarda o bit 0600. A checagem do modo só vale no POSIX.
+    if (process.platform !== 'win32') expect(statSync(join(d, KEY_FILE)).mode & 0o777).toBe(0o600);
     expect(loadVapidKeys(d, {}).privateKey).toBe(keys.privateKey);
   });
 

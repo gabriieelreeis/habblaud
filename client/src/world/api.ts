@@ -26,6 +26,9 @@ export interface WorldOptions {
   powerSave?: boolean;
 }
 
+/** Núcleo do prédio: completo (recepção, banheiros, copa e lounge) ou compacto (recepção e um lounge com copa). */
+export type CoreLayout = 'full' | 'compact';
+
 /** Tema que o renderer desenha: o escritório original ('none') ou um dos sazonais. */
 export type SeasonalTheme = 'none' | 'christmas' | 'halloween';
 export type OfficeTheme = 'auto' | SeasonalTheme;
@@ -95,6 +98,12 @@ export interface WorldApi {
    * vão assistir em frente à TV, e a tela dela mostra a apresentação.
    */
   setTvAudience?(roomId: string | null): void;
+  /**
+   * (Opcional, aditivo) Agentes dispensados pelo usuário (ui/dismiss.ts): o personagem sai pelo elevador, como quem
+   * encerra a sessão, e some. Com todos os agentes de uma sala dispensados, ela apaga a luz e some junto. Só muda o
+   * que esta página desenha: a sessão continua aberta e o servidor continua contando com ela.
+   */
+  setDismissed?(agentIds: readonly string[]): void;
   /** (Opcional, aditivo) Botão direito numa sala do escritório: id da sala e o ponto do clique (px da janela). */
   onRoomContextMenu?(cb: (roomId: string, at: { x: number; y: number }) => void): () => void;
   /** (Opcional, aditivo) Acontecimentos sociais (partidas e apostas) para o feed. */
@@ -106,6 +115,12 @@ export interface WorldApi {
    * snapshot do store é aplicado como carga inicial.
    */
   setPlayback?(p: WorldPlayback | null): void;
+  /**
+   * (Opcional, aditivo) Cidade dos projetos: com `root`, o escritório mostra só as salas daquele projeto (os worktrees
+   * inclusos; ver shared/projects.ts); null volta a mostrar todas. Recomeça o mundo, como setPlayback.
+   */
+  setProject?(root: string | null): void;
+  getProject?(): string | null;
   /** (Opcional, aditivo) Sons do ambiente: teclado de quem trabalha à vista, elevador, rodas. */
   onSound?(cb: (cue: SoundCue) => void): () => void;
   /**

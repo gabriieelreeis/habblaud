@@ -5,7 +5,7 @@
 // Node puro e sem dependências: também é importado pelo auxiliar do host (via tsx).
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import type { DeliveryAttachmentKind } from '../../shared/types';
 import { tr } from '../../shared/i18n';
 
@@ -131,13 +131,19 @@ export function insideKnownFolder(
   path: string,
   opts: { accountDirs: readonly string[]; roots: readonly string[]; exists?: (p: string) => boolean },
 ): boolean {
-  const p = normalizedPath(path);
-  if (opts.roots.some((r) => r && p.startsWith(`${normalizedPath(r).replace(/\/+$/, '')}/`))) return true;
+  // No Windows o sistema de arquivos não diferencia maiúsculas: C:\Temp e c:\temp são a mesma pasta.
+  const fold = (s: string): string => (process.platform === 'win32' ? s.toLowerCase() : s);
+  const target = fold(path);
+  const inRoot = (r: string): boolean => {
+    const root = fold(r.replace(/[\\/]+$/, ''));
+    return target.startsWith(`${root}/`) || target.startsWith(`${root}\\`);
+  };
+  if (opts.roots.some((r) => r && inRoot(r))) return true;
   const exists = opts.exists ?? existsSync;
   // Mesma codificação de sources/watcher.ts (encodeCwd): todo caractere não alfanumérico vira "-".
-  for (let dir = dirname(p); dir.split('/').filter(Boolean).length >= 2; dir = dirname(dir)) {
+  for (let dir = dirname(path); dir.split(/[\\/]/).filter(Boolean).length >= 2; dir = dirname(dir)) {
     const encoded = dir.replace(/[^a-zA-Z0-9]/g, '-');
-    if (opts.accountDirs.some((acc) => exists(normalizedPath(join(acc, 'projects', encoded))))) return true;
+    if (opts.accountDirs.some((acc) => exists(join(acc, 'projects', encoded)))) return true;
   }
   return false;
 }

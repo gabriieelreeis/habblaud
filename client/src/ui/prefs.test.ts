@@ -35,6 +35,7 @@ describe('preferências', () => {
     expect(p.liveliness).toBe('lively');
     expect(p.sound).toBe(false);
     expect(p.hiddenAccounts).toEqual(['.claude']);
+    expect(p.dismissedAgents).toEqual([]);
   });
   it('salva e carrega de volta', () => {
     const st = memoryStorage();
@@ -127,5 +128,33 @@ describe('migração do nome antigo (CodeTown)', () => {
     };
     expect(migrateLegacyKeys(full)).toBe(0);
     expect(Object.fromEntries(full.data)).toEqual({ 'codetown:prefs': '{}' });
+  });
+
+  it('dispensas guardadas: só as entradas com id e hora válidos', () => {
+    const p = sanitizePrefs({ dismissedAgents: [{ id: 'acc:1', at: 10 }, { id: '', at: 1 }, { id: 'acc:2' }, { at: 2 }, null, 'x', { id: 'acc:3', at: 'ontem' }] });
+    expect(p.dismissedAgents).toEqual([{ id: 'acc:1', at: 10 }]);
+    expect(sanitizePrefs({ dismissedAgents: 'tudo' }).dismissedAgents).toEqual([]);
+  });
+});
+
+describe('preferência quotaAlerts (aviso de limite de uso)', () => {
+  it('QUOTA-18: nasce ligada por padrão', () => {
+    expect(DEFAULT_PREFS.quotaAlerts).toBe(true);
+    expect(loadPrefs(null).quotaAlerts).toBe(true);
+  });
+  it('QUOTA-18: valor que não é booleano volta ao padrão', () => {
+    expect(sanitizePrefs({ quotaAlerts: 'sim' }).quotaAlerts).toBe(true);
+    expect(sanitizePrefs({ quotaAlerts: 0 }).quotaAlerts).toBe(true);
+    expect(sanitizePrefs({ quotaAlerts: null }).quotaAlerts).toBe(true);
+  });
+  it('QUOTA-18: false persiste', () => {
+    expect(sanitizePrefs({ quotaAlerts: false }).quotaAlerts).toBe(false);
+    expect(sanitizePrefs({ quotaAlerts: true }).quotaAlerts).toBe(true);
+  });
+  it('QUOTA-18: salva e carrega de volta, junto das demais preferências', () => {
+    const st = memoryStorage();
+    savePrefs(st, { ...DEFAULT_PREFS, quotaAlerts: false });
+    expect(JSON.parse(st.data.get(PREFS_KEY) as string).quotaAlerts).toBe(false);
+    expect(loadPrefs(st).quotaAlerts).toBe(false);
   });
 });

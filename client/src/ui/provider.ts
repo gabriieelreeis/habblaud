@@ -10,7 +10,7 @@ import { shortcutHint } from './model';
 import { tr } from '../../../shared/i18n';
 
 /** Nome de cada ferramenta como aparece nos textos. */
-export const PROVIDER_NAME: Record<Provider, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
+export const PROVIDER_NAME: Record<Provider, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', grok: 'Grok Build', external: tr('Agente externo') };
 
 /** Ferramenta de um agente, conta, sessão ou pedido (ausente = Claude Code). */
 export function providerOf(x: { provider?: Provider } | null | undefined): Provider {
@@ -79,27 +79,35 @@ export function accountChipLabel(account: Pick<AccountInfo, 'name' | 'email' | '
 
 /**
  * Texto do escritório vazio. Os atalhos ("atalhos c ou d") são só das contas do Claude Code, que vêm de aliases do
- * shell (a letra de uma conta do Codex ou do OpenCode não é um atalho); as outras ferramentas só entram quando há uma
- * conta delas.
+ * shell (a letra de uma conta do Codex, do OpenCode ou do Grok Build não é um atalho); as outras ferramentas só
+ * entram quando há uma conta delas (com o Grok Build, a dica não cita o OpenCode).
  */
 export function emptyOfficeHint(accounts: readonly Pick<AccountInfo, 'short' | 'provider'>[]): string {
   const keys = shortcutHint(accounts.filter((a) => !isOtherTool(a)));
   const k = keys ? ` (${keys})` : '';
+  const grok = accounts.some((a) => a.provider === 'grok');
   const codex = accounts.some(isCodex);
   const opencode = accounts.some(isOpenCode);
+  if (grok && codex) return tr('Abra o Claude Code{0}, o Codex ou o Grok Build em qualquer projeto e veja seu agente chegar.', [k]);
+  if (grok) return tr('Abra o Claude Code{0} ou o Grok Build em qualquer projeto e veja seu agente chegar.', [k]);
   if (codex && opencode) return tr('Abra o Claude Code{0}, o Codex ou o OpenCode em qualquer projeto e veja seu agente chegar.', [k]);
   if (opencode) return tr('Abra o Claude Code{0} ou o OpenCode em qualquer projeto e veja seu agente chegar.', [k]);
   if (!codex) return tr('Abra o Claude Code em qualquer projeto{0} e veja seu agente chegar.', [k]);
   return tr('Abra o Claude Code{0} ou o Codex em qualquer projeto e veja seu agente chegar.', [k]);
 }
 
-/** Algum pedido de permissão do Codex esperando: o prazo é curto e o cartão conta os segundos (relógio de 1 s). */
+/**
+ * Algum pedido do hook do Codex esperando: o prazo é curto e o cartão conta os segundos (relógio de 1 s). O pedido do
+ * canal paralelo (`mode: 'parallel'`) não conta: não tem prazo nem contador.
+ */
 export function hasCodexPermission(snap: Pick<OfficeSnapshot, 'agents'> | null): boolean {
-  return !!snap?.agents.some((a) => a.permission && isCodex(a.permission) && a.status !== 'offline' && a.status !== 'done');
+  return !!snap?.agents.some((a) => a.permission && isCodex(a.permission) && a.permission.mode !== 'parallel' && a.status !== 'offline' && a.status !== 'done');
 }
 
 /** Como ver o Codex ao vivo e aprovar pelo escritório (gaveta de um agente do Codex e ajuda). */
-export const CODEX_LIVE_HINT = tr('Para ver o Codex ao vivo e aprovar pelo escritório: `npm run codex:install` e aprove os hooks em `/hooks` no Codex.');
+export const CODEX_LIVE_HINT = tr(
+  'Para ver o Codex ao vivo: `npm run codex:install` e aprove os hooks em `/hooks` no Codex. Eles também trazem para cá as aprovações do app, do VS Code e da CLI fora do daemon; o `codex` do terminal ligado ao daemon aprova por aqui sem eles, com o Habblaud no modo Node e o terminal do Habblaud ligado (no Docker, vale o hook).',
+);
 
 /** Políticas de aprovação do Codex (`approval_policy`), quando o servidor as manda no lugar do modo de permissão. */
 const CODEX_APPROVALS: Record<string, string> = {
