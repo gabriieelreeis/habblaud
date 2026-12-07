@@ -15,6 +15,7 @@ import type {
   NoticeLevel,
   OfficeParty,
   OfficeSnapshot,
+  PendingReply,
   PermissionDecision,
   PermissionRequestInfo,
   Provider,
@@ -34,8 +35,10 @@ import { hash32 } from '../../shared/hash';
 import { subFigure } from '../../shared/habbo-sub-figure';
 import { pickPartyRoom, type PartyRequest } from '../../shared/party';
 import type { RoomTv } from '../../shared/presentation';
+import { nameFromType, uniqueName } from '../../shared/names';
 import { applyPermission } from '../permissions/registry';
 import type { NameStore, StoredCharacter } from './names';
+import { ROOM_NAME_MAX } from './room-aliases';
 import { normalizeCwd, roomDisplayNames, SlotAllocator } from './rooms';
 import { tr } from '../../shared/i18n';
 import type { WorldMeta } from '../../shared/world/api';
@@ -62,6 +65,8 @@ export interface OfficeDeps {
   names: NameStore;
   /** Nome escolhido pelo usuário para a sala da pasta (model/room-aliases.ts), se houver. */
   roomAlias?: (path: string) => string | undefined;
+  /** Nomeia a sala com o título da sessão do agente principal quando não há apelido (HABBLAUD_ROOM_TITLES). */
+  roomTitles?: boolean;
   version: string;
   /** Build do cliente servido (ver OfficeSnapshot.meta.build); ausente no modo dev e nos testes. */
   build?: () => string | undefined;
@@ -101,6 +106,8 @@ export interface TranscriptSummary {
   title?: string;
   subagentRole?: string;
   tasks: TaskItem[];
+  /** Pergunta de fim de turno esperando resposta (AgentInfo.reply). */
+  reply?: PendingReply;
   stats: AgentStats;
   model?: string;
   modelChoice?: ModelChoice;
@@ -131,9 +138,17 @@ export interface SubInput {
   parentId: string;
   sessionId: string;
   role: string;
+  /** Tipo do subagente ("code-reviewer"), quando a chamada indicou um: vira o nome do personagem. */
+  subagentType?: string;
   title?: string;
   background: boolean;
   startedAt: number;
+  /** Entra ocioso (membro de equipe esperando a próxima tarefa). */
+  idle?: boolean;
+  /** Ferramenta do subagente quando não é a do pai (ex.: OpenCode sob um agente do Claude Code); ausente = a do pai. */
+  provider?: Provider;
+  /** Conta do subagente quando não é a do pai (OpenCode sob um agente do Claude Code: os tokens vão para a conta dele); ausente = a do pai. */
+  account?: string;
 }
 
 interface AgentRecord {
@@ -391,6 +406,37 @@ export class Office {
     this.agents.set(p.id, rec);
     const acc = this.deps.accountName(p.account);
     this.notice('arrive', p.id, 'info', tr('👋 {0} chegou em {1}{2}', [info.name, this.roomName(roomId), acc ? ` (${acc})` : '']), roomId);
+    this.markDirty();
+  }
+
+  /**
+   * A sessão mudou de pasta (entrou numa worktree, por exemplo): o principal e os subagentes dele vão para a sala do
+   * cwd novo, e a sala antiga some se ficou vazia.
+   */
+  moveMain(id: string, cwd: string): void {
+    const rec = this.agents.get(id);
+    if (!rec || rec.info.kind !== 'main') return;
+    const roomId = normalizeCwd(cwd);
+    const from = rec.info.roomId;
+    if (roomId === from) return;
+    const now = this.now();
+    this.ensureRoom(roomId, now);
+    const family = new Set([id]);
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const r of this.agents.values()) {
+        if (r.info.parentId && family.has(r.info.parentId) && !family.has(r.info.id)) {
+          family.add(r.info.id);
+          grew = true;
+        }
+      }
+    }
+    for (const member of family) {
+      const r = this.agents.get(member);
+      if (r) r.info.roomId = roomId;
+    }
+    this.dropEmptyRooms();
+    this.notice('arrive', id, 'info', tr('🚚 {0} foi para {1}', [rec.info.name, this.roomName(roomId)]), roomId);
     this.markDirty();
   }
 
@@ -683,7 +729,11 @@ export class Office {
       this.reactivateSub(p.id);
       return true;
     }
-    const person = this.deps.names.assign(p.id, this.takenNames());
+    const taken = this.takenNames();
+    // Com tipo, o personagem chama-se pelo tipo ("code-reviewer" → "Code Reviewer"), e dois do mesmo
+    // tipo ao mesmo tempo ficam "Code Reviewer" e "Code Reviewer 2". Sem tipo, continua o sorteio.
+    const typed = p.subagentType ? nameFromType(p.subagentType) : null;
+    const person = typed ? { name: uniqueName(typed.name, taken), look: typed.look } : this.deps.names.assign(p.id, taken);
     const info: AgentInfo = {
       id: p.id,
       kind: 'sub',
@@ -693,8 +743,8 @@ export class Office {
       look: person.look,
       role: p.role,
       sessionId: p.sessionId,
-      account: parent.info.account,
-      status: 'working',
+      account: p.account ?? parent.info.account,
+      status: p.idle ? 'idle' : 'working',
       recent: [],
       tasks: [],
       startedAt: p.startedAt,
@@ -704,7 +754,8 @@ export class Office {
       seed: hash32(p.id),
       parts: { figure: subFigure(p.id) },
     };
-    if (parent.info.provider) info.provider = parent.info.provider;
+    const provider = p.provider ?? parent.info.provider;
+    if (provider && provider !== 'claude') info.provider = provider;
     if (p.title) info.title = p.title;
     if (p.background) info.background = true;
     this.agents.set(p.id, { info, history: [], turnStart: now });
@@ -724,6 +775,7 @@ export class Office {
     if (!this.booting && info.activity?.kind !== 'done') {
       const act: Activity = { id: `${id}#done:${++this.seq}`, at: now, ...SPECIAL.turnDone(now - info.startedAt), durationMs: now - info.startedAt };
       this.addActivity(id, act, true);
+      rec.synthDone = { id: act.id, at: now };
     }
     if (opts.notify !== false) {
       const parent = info.parentId ? this.agents.get(info.parentId)?.info : undefined;
@@ -742,6 +794,7 @@ export class Office {
     rec.info.status = 'working';
     rec.info.statusSince = this.now();
     delete rec.removeAt;
+    delete rec.synthDone;
     this.markDirty();
   }
 
@@ -765,11 +818,12 @@ export class Office {
     };
     if (info.kind === 'main') {
       set('title', t.title);
-      if (changed) this.recomputeRoomNames();
+      if (changed && this.deps.roomTitles) this.recomputeRoomNames();
     } else if (t.subagentRole !== undefined) {
       set('role', t.subagentRole);
     }
     set('tasks', t.tasks.map((x) => ({ ...x })));
+    set('reply', t.reply ? { ...t.reply, options: t.reply.options.map((o) => ({ ...o })) } : undefined);
     set('stats', { ...t.stats });
     set('model', t.model);
     set('modelChoice', info.kind === 'main' ? t.modelChoice : undefined);
@@ -790,9 +844,10 @@ export class Office {
 
   /**
    * Registra uma atividade. `feed: false` = só histórico (ex.: releitura do fim de um transcript
-   * antigo ao abrir uma sessão retomada — não é novidade para o feed ao vivo).
+   * antigo ao abrir uma sessão retomada — não é novidade para o feed ao vivo). `replace`: troca no lugar a de mesmo id
+   * que já esteja lá (sem isso, fica a primeira).
    */
-  addActivity(id: string, activity: Activity, current: boolean, opts: { feed?: boolean; filler?: boolean } = {}): void {
+  addActivity(id: string, activity: Activity, current: boolean, opts: { feed?: boolean; filler?: boolean; replace?: boolean } = {}): void {
     const rec = this.agents.get(id);
     if (!rec) return;
     const info = rec.info;
@@ -803,14 +858,30 @@ export class Office {
       const swap = (list: Activity[]) => list.map((a) => (a.id === synthId ? replaced : a));
       info.recent = swap(info.recent);
       rec.history = swap(rec.history);
-      if (info.activity?.id === synthId) info.activity = replaced;
+      // Subagente entregue: a resposta final (lida depois do "Concluiu" sintetizado) é a atividade atual; o balão volta ao "Concluiu".
+      if (info.activity?.id === synthId || (current && info.status === 'done')) info.activity = replaced;
+      // Codex: o item do feed do sintetizado também passa a mostrar o do rollout (o Claude fica como sempre foi).
+      if (info.provider === 'codex') this.updateFeed(synthId, replaced);
       delete rec.synthDone;
       this.markDirty();
       return;
     }
     // Releitura de um transcript regravado: não duplica o que já está no histórico.
-    if (info.recent.some((a) => a.id === activity.id)) return;
-    if (activity.kind !== 'done') delete rec.synthDone;
+    const old = info.recent.find((a) => a.id === activity.id);
+    if (old) {
+      if (!opts.replace) return;
+      // A mesma chamada mais bem descrita (Codex: o parsed_cmd do comando concluído): no lugar, com o horário de
+      // antes e sem item novo no feed.
+      const replaced: Activity = { ...activity, at: old.at };
+      const swap = (list: Activity[]) => list.map((a) => (a.id === replaced.id ? replaced : a));
+      info.recent = swap(info.recent);
+      rec.history = swap(rec.history);
+      if (info.activity?.id === replaced.id) info.activity = replaced;
+      this.markDirty();
+      return;
+    }
+    // Subagente entregue ('done' só existe nele): o que chega até ele voltar é do mesmo turno, e o sintetizado vale.
+    if (activity.kind !== 'done' && info.status !== 'done') delete rec.synthDone;
     info.recent = [...info.recent, activity].slice(-RECENT_LIMIT);
     rec.history.push(activity);
     if (rec.history.length > HISTORY_LIMIT) rec.history.splice(0, rec.history.length - HISTORY_LIMIT);
@@ -1088,9 +1159,7 @@ export class Office {
       this.markDirty();
     }
     if (removed) {
-      const occupied = new Set([...this.agents.values()].map((r) => r.info.roomId));
-      for (const id of [...this.rooms.keys()]) if (!occupied.has(id)) this.rooms.delete(id);
-      this.recomputeRoomNames();
+      this.dropEmptyRooms();
       this.markDirty();
     }
   }
@@ -1204,6 +1273,13 @@ export class Office {
     return out;
   }
 
+  /** Tira as salas sem ninguém (nem em período de graça). */
+  private dropEmptyRooms(): void {
+    const occupied = new Set([...this.agents.values()].map((r) => r.info.roomId));
+    for (const id of [...this.rooms.keys()]) if (!occupied.has(id)) this.rooms.delete(id);
+    this.recomputeRoomNames();
+  }
+
   private ensureRoom(roomId: string, now: number): void {
     if (this.rooms.has(roomId)) return;
     this.rooms.set(roomId, { path: roomId, createdAt: now });
@@ -1216,9 +1292,19 @@ export class Office {
     for (const r of this.demoSnap?.rooms ?? []) paths.set(r.id, r.path);
     this.roomNames = roomDisplayNames(paths);
     for (const [id, path] of paths) {
-      const alias = this.deps.roomAlias?.(path);
+      const alias = this.deps.roomAlias?.(path) ?? (this.deps.roomTitles ? this.sessionRoomTitle(id) : undefined);
       if (alias) this.roomNames.set(id, alias);
     }
+  }
+
+  /** Título da sessão do agente principal da sala (a primeira a chegar, se houver várias), no lugar do nome da pasta. */
+  private sessionRoomTitle(roomId: string): string | undefined {
+    for (const { info } of this.agents.values()) {
+      if (info.roomId !== roomId || info.kind !== 'main' || !info.title) continue;
+      const title = info.title.replace(/\s+/g, ' ').trim();
+      return title.length > ROOM_NAME_MAX ? `${title.slice(0, ROOM_NAME_MAX - 1)}…` : title || undefined;
+    }
+    return undefined;
   }
 
   /** Um nome de sala mudou (renomear): recalcula e transmite. */
@@ -1231,6 +1317,20 @@ export class Office {
     this.pendingFeed.push(...items);
     this.feed.push(...items);
     if (this.feed.length > FEED_LIMIT) this.feed.splice(0, this.feed.length - FEED_LIMIT);
+  }
+
+  /**
+   * Troca no lugar a atividade do item do feed de id `id`. Ainda não transmitido, sai já trocado; já transmitido, sai de
+   * novo com o mesmo id, que o cliente trata como atualização.
+   */
+  private updateFeed(id: string, activity: Activity): void {
+    const i = this.feed.findIndex((f) => f.id === id);
+    if (i < 0) return;
+    const item: FeedItem = { ...this.feed[i], activity };
+    this.feed[i] = item;
+    const p = this.pendingFeed.findIndex((f) => f.id === id);
+    if (p >= 0) this.pendingFeed[p] = item;
+    else this.pendingFeed.push(item);
   }
 
   private notice(

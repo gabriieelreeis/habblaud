@@ -112,9 +112,21 @@ const CODEX_CHIP_BG = '#161b26';
 const CODEX_BADGE = 'CODEX';
 const OPENCODE_BADGE = 'OPENCODE';
 
-/** Selo da ferramenta na etiqueta (fora do modo compacto): Codex e OpenCode; o Claude Code não tem. */
-function toolBadge(provider: string | undefined): string | undefined {
-  return provider === 'codex' ? CODEX_BADGE : provider === 'opencode' ? OPENCODE_BADGE : undefined;
+/** Maior selo de ferramenta de um agente externo (o nome da conta, em maiúsculas). */
+const TOOL_BADGE_MAX = 10;
+
+/**
+ * Selo de ferramenta da etiqueta: "CODEX" no Codex, "OPENCODE" no OpenCode; nos agentes externos, o nome da ferramenta (a conta: "GROK").
+ * O Claude Code não tem selo.
+ */
+export function toolBadge(provider: string | undefined, accountName: string | undefined): string | undefined {
+  if (provider === 'codex') return CODEX_BADGE;
+  if (provider === 'grok') return 'GROK';
+  if (provider === 'opencode') return OPENCODE_BADGE;
+  if (provider !== 'external') return undefined;
+  const name = (accountName ?? '').trim().toLocaleUpperCase();
+  if (!name) return undefined;
+  return name.length > TOOL_BADGE_MAX ? `${name.slice(0, TOOL_BADGE_MAX - 1)}…` : name;
 }
 
 /** Octógono "em degrau" (um quadrado de cantos cortados, como um pixel arredondado). */
@@ -907,7 +919,7 @@ export class Overlay {
 
   // =================================================================== etiquetas
 
-  /** Larguras das partes da etiqueta. O selo da ferramenta ("CODEX", "OPENCODE"; como o "SUB") só aparece fora do modo compacto. */
+  /** Larguras das partes da etiqueta. O selo da ferramenta ("CODEX", "OPENCODE", "GROK"), como o "SUB", só aparece fora do modo compacto. */
   private labelWidth(l: Label): { nameW: number; chipW: number; badgeW: number; codexW: number } {
     const ch = l.ch;
     const acc = this.sim.accounts.get(ch.info.account);
@@ -915,8 +927,8 @@ export class Overlay {
     const chipW = acc ? 13 : 0;
     const visitor = ch === this.sim.visitor;
     const badgeW = visitor ? this.measure(BADGE_FONT, visitorBadge()) + 7 : ch.info.kind === 'sub' && !l.compact ? this.measure(BADGE_FONT, 'SUB') + 7 : 0;
-    const tool = toolBadge(ch.info.provider);
-    const codexW = tool && !l.compact ? this.measure(BADGE_FONT, tool) + 7 : 0;
+    const tool = l.compact ? undefined : toolBadge(ch.info.provider, acc?.name);
+    const codexW = tool ? this.measure(BADGE_FONT, tool) + 7 : 0;
     return { nameW, chipW, badgeW, codexW };
   }
 
@@ -1028,7 +1040,7 @@ export class Overlay {
       ctx.fill();
       ctx.font = BADGE_FONT;
       ctx.fillStyle = '#e8ecf5';
-      ctx.fillText(toolBadge(ch.info.provider) ?? CODEX_BADGE, cx + 3.5, y + h / 2 + 0.5);
+      ctx.fillText(toolBadge(ch.info.provider, acc?.name) ?? '', cx + 3.5, y + h / 2 + 0.5);
     }
   }
 }

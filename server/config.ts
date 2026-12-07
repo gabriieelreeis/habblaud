@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { discoverClaudeDirs } from './accounts/detect';
+import { discoverObservedClaudeDirs } from './accounts/detect';
 import { parseAllowedHosts } from './http/guard';
 import { parseRemoteConfig, type RemoteConfig } from './http/remote';
 import { parseGithubRepo } from './updates/checker';
@@ -54,13 +54,8 @@ export interface ServerConfig {
   habboAssetsDir: string;
   /** Pasta dos mobis do Habbo baixados (`npm run habbo:furni`); sem ela, os móveis usam o desenho próprio. */
   habboFurniDir: string;
-  /**
-   * Imagens nas mensagens (server/messages/images.ts): `dir` = onde o servidor grava (no Docker, a montagem gravável
-   * só desta pasta); `hostDir` = a mesma pasta no computador do usuário (vai no texto da mensagem). Padrão
-   * ~/.habblaud/attachments; HABBLAUD_MESSAGE_IMAGES=0 desliga. No Docker, sem HABBLAUD_MESSAGE_IMAGES_HOST_DIR (o
-   * docker-up passa) fica desligado.
-   */
-  messageImages?: { dir: string; hostDir: string };
+  /** Nomeia cada sala com o título da sessão do agente principal, em vez do nome da pasta; HABBLAUD_ROOM_TITLES=1 liga. */
+  roomTitles: boolean;
   /** Raiz do projeto (onde fica o package.json); serve dist/client a partir daqui. */
   rootDir: string;
   version: string;
@@ -72,6 +67,18 @@ export interface ServerConfig {
   codex: boolean;
   /** Observa as sessões do OpenCode (sources/opencode/), pelo serviço local dele; HABBLAUD_OPENCODE=0 desliga. */
   opencode: boolean;
+  /** Observa as sessões da CLI do Grok Build (sources/grok/); HABBLAUD_GROK=0 desliga. */
+  grok: boolean;
+  /** Aceita agentes externos (POST /api/external/events, sources/external/); HABBLAUD_EXTERNAL=0 desliga. */
+  external: boolean;
+  /** Minutos sem eventos até um agente externo sair sozinho (HABBLAUD_EXTERNAL_TTL; padrão 30). */
+  externalTtlMin?: number;
+  /**
+   * Canal paralelo de aprovação do Codex (sources/codex/appserver/service.ts: junta-se ao daemon do app-server que o
+   * TUI já subiu): o Codex ligado, fora do Docker, a trava do terminal e HABBLAUD_CODEX_APPSERVER sem desligar (ver
+   * codexAppServerOffReason).
+   */
+  codexAppServer: boolean;
   /** Segunda porta, com login, para o celular na rede local (http/remote.ts); ausente = desligada. */
   remote?: RemoteConfig;
   /** Por que o acesso remoto ficou desligado quando as variáveis estão incompletas. */
@@ -98,6 +105,12 @@ export interface WorldConfig {
   dev: boolean;
   /** Por que HABBLAUD_WORLD_URL foi recusada (vai para o log ao iniciar). */
   warning?: string;
+}
+
+/** HABBLAUD_EXTERNAL_TTL: minutos (inteiro de 1 a 1440); inválido ou ausente = o padrão da fonte. */
+export function externalTtlOf(v: string | undefined): number | undefined {
+  const n = Number.parseInt(v?.trim() ?? '', 10);
+  return Number.isInteger(n) && n >= 1 && n <= 1440 ? n : undefined;
 }
 
 export function isTruthy(v: string | undefined): boolean {
@@ -192,6 +205,21 @@ export function messagesOffReason(env: NodeJS.ProcessEnv, host: string, inDocker
 }
 
 /**
+ * Por que o canal paralelo de aprovação do Codex fica desligado (undefined = ligado). Ele responde pedidos do codex no
+ * terminal, então segue a trava do terminal; no Docker o daemon (socket AF_UNIX do host) não é alcançável; HABBLAUD_CODEX
+ * ou HABBLAUD_CODEX_APPSERVER com qualquer valor que não seja "ligado" (0, false, off...) desliga.
+ */
+export function codexAppServerOffReason(env: NodeJS.ProcessEnv, host: string, inDocker: boolean): string | undefined {
+  const codex = env.HABBLAUD_CODEX?.trim();
+  if (codex && !isTruthy(codex)) return `HABBLAUD_CODEX=${codex}`;
+  const flag = env.HABBLAUD_CODEX_APPSERVER?.trim();
+  if (flag && !isTruthy(flag)) return `HABBLAUD_CODEX_APPSERVER=${flag}`;
+  if (inDocker) return tr('no Docker o daemon do Codex (no host) não é alcançável');
+  const terminal = terminalOffReason(env, host, inDocker);
+  return terminal ? tr('mesma trava do terminal: {0}', [terminal]) : undefined;
+}
+
+/**
  * O servidor do Habblaud World quando HABBLAUD_WORLD_URL está ausente ou vazia: o World vem ligado por padrão, mas nada
  * sai do computador antes de a pessoa criar a conta e entrar (server/world/service.ts). HABBLAUD_WORLD=0 desliga tudo.
  */
@@ -242,15 +270,6 @@ export function worldSocketUrl(base: string): string {
   return `${base.replace(/^http/, 'ws').replace(/\/+$/, '')}/v1/socket`;
 }
 
-/** Pastas das imagens das mensagens (ServerConfig.messageImages), ou undefined (desligadas). */
-export function messageImagesConfig(env: NodeJS.ProcessEnv, home: string, inDocker: boolean): { dir: string; hostDir: string } | undefined {
-  if (env.HABBLAUD_MESSAGE_IMAGES?.trim() && !isTruthy(env.HABBLAUD_MESSAGE_IMAGES)) return undefined;
-  const local = env.HABBLAUD_ATTACHMENTS_DIR?.trim() || join(home, '.habblaud', 'attachments');
-  const dir = env.HABBLAUD_MESSAGE_IMAGES_DIR?.trim() || local;
-  const hostDir = env.HABBLAUD_MESSAGE_IMAGES_HOST_DIR?.trim() || (inDocker ? '' : dir);
-  return hostDir ? { dir: resolve(dir), hostDir } : undefined;
-}
-
 /** Pastas das apresentações (ServerConfig.presentations), ou undefined (desligadas). */
 export function presentationsConfig(env: NodeJS.ProcessEnv, home: string, inDocker: boolean): { dir: string; hostDir: string } | undefined {
   if (env.HABBLAUD_PRESENTATIONS?.trim() && !isTruthy(env.HABBLAUD_PRESENTATIONS)) return undefined;
@@ -272,10 +291,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     port: Number.isFinite(port) && port > 0 && port < 65536 ? port : 4747,
     host,
     dev: argv.includes('--dev'),
-    demo: isTruthy(env.HABBLAUD_DEMO),
+    demo: isTruthy(env.HABBLAUD_DEMO) || argv.includes('--demo'),
     inDocker,
     home,
-    claudeDirs: discoverClaudeDirs(env, home),
+    claudeDirs: discoverObservedClaudeDirs(env, home),
     dataDir: resolve(env.HABBLAUD_DATA_DIR?.trim() || (inDocker ? '/data' : join(home, '.habblaud'))),
     usageDir: resolve(env.HABBLAUD_USAGE_DIR?.trim() || join(home, '.habblaud', 'usage')),
     allowedHosts: parseAllowedHosts(env.HABBLAUD_ALLOWED_HOSTS),
@@ -285,13 +304,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     presentations: presentationsConfig(env, home, inDocker),
     habboAssetsDir: resolve(env.HABBLAUD_HABBO_ASSETS_DIR?.trim() || (inDocker ? '/habbo-assets' : join(home, '.habblaud', 'habbo-assets'))),
     habboFurniDir: resolve(env.HABBLAUD_HABBO_FURNI_DIR?.trim() || (inDocker ? '/habbo-furni' : join(home, '.habblaud', 'habbo-furni'))),
-    messageImages: messageImagesConfig(env, home, inDocker),
+    roomTitles: isTruthy(env.HABBLAUD_ROOM_TITLES),
     rootDir,
     version: pkg.version,
     repo: pkg.repo,
     updateCheck: !env.HABBLAUD_UPDATE_CHECK?.trim() || isTruthy(env.HABBLAUD_UPDATE_CHECK),
     codex: !env.HABBLAUD_CODEX?.trim() || isTruthy(env.HABBLAUD_CODEX),
     opencode: !env.HABBLAUD_OPENCODE?.trim() || isTruthy(env.HABBLAUD_OPENCODE),
+    grok: !env.HABBLAUD_GROK?.trim() || isTruthy(env.HABBLAUD_GROK),
+    external: !env.HABBLAUD_EXTERNAL?.trim() || isTruthy(env.HABBLAUD_EXTERNAL),
+    externalTtlMin: externalTtlOf(env.HABBLAUD_EXTERNAL_TTL),
+    codexAppServer: codexAppServerOffReason(env, host, inDocker) === undefined,
     remote: remote.config,
     remoteWarning: remote.warning,
     world: parseWorldConfig(env, argv),

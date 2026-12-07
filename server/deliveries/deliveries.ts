@@ -12,7 +12,7 @@ import { tr } from '../../shared/i18n';
 import type { DeliveryAttachment, DeliveryInfo, Provider, RecentSession, TerminalEntry } from '../../shared/types';
 import type { TerminalParser } from '../sources/terminal';
 import { FileTail } from '../sources/tail';
-import { fileType, normalizedPath, pathProblem } from './files';
+import { fileType, pathProblem } from './files';
 
 /** Quanto do fim de cada transcript entra (os pedidos mais antigos de uma sessão longa ficam de fora). */
 export const TAIL_BYTES = 6 * 1024 * 1024;
@@ -29,7 +29,7 @@ const MIN_TEXT = 30;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'apply_patch']);
 /** Caminhos de arquivo de ver citados na resposta: em links markdown ou soltos. */
 const LINK_RE = /\]\(\s*<?([^)\s>]+?\.(?:png|jpe?g|gif|webp|svg|pdf|mp4|mov|webm|html?))(?::\d+)?>?\s*\)/gi;
-const BARE_RE = /(?:^|[\s(`"'])(\/[^\s`"'()<>]+?\.(?:png|jpe?g|gif|webp|svg|pdf|mp4|mov|webm|html?))(?=$|[\s`"'),.;:!?])/gim;
+const BARE_RE = /(?:^|[\s(`"'])((?:\/|[A-Za-z]:[\\/])[^\s`"'()<>]+?\.(?:png|jpe?g|gif|webp|svg|pdf|mp4|mov|webm|html?))(?=$|[\s`"'),.;:!?])/gim;
 
 export interface SessionSource {
   path: string;
@@ -56,6 +56,8 @@ export interface DeliveryIndexOptions {
   agentName?: (agentId: string) => string | undefined;
   /** Conta cujas sessões não entram no limite de MAX_SESSIONS. */
   isLive?: (account: string) => boolean;
+  /** Nome e aparência do agente da sessão, mesmo depois que ele saiu do escritório. */
+  lastSeen?: (account: string, sessionId: string) => { name: string; appearance: NonNullable<DeliveryInfo['appearance']> } | undefined;
 }
 
 export type StoredAttachment =
@@ -147,14 +149,14 @@ export function linkedFiles(text: string, project?: string): string[] {
     } catch {
       // fica como veio
     }
-    if (p.startsWith('file://')) p = p.slice(7);
-    if (/^[a-z]+:/i.test(p)) return;
-    if (/\\/.test(p)) return;
+    if (p.startsWith('file://')) p = p.slice(7).replace(/^\/([A-Za-z]:)/, '$1');
+    // Esquema de URL (http:, mailto:...); uma letra só é unidade do Windows (C:\...), não esquema.
+    if (/^[a-z][a-z0-9+.-]+:/i.test(p)) return;
     if (!isAbsolute(p)) {
       if (!project) return;
       p = join(project, p);
     }
-    p = normalizedPath(normalize(p));
+    p = normalize(p);
     if (!pathProblem(p)) out.add(p);
   };
   for (const m of text.matchAll(LINK_RE)) add(m[1]);
@@ -380,7 +382,9 @@ export class DeliveryIndex {
     });
     const headline = headlineOf(text);
     const summary = summaryOf(text, headline);
-    const agentName = s.agentId ? this.opts.agentName?.(s.agentId) : undefined;
+    const seen = this.opts.lastSeen?.(s.account, s.sessionId);
+    const agentName = (s.agentId ? this.opts.agentName?.(s.agentId) : undefined) ?? seen?.name;
+    const appearance = seen?.appearance;
     const provider: Provider | undefined = s.provider;
     return {
       id,
@@ -389,6 +393,7 @@ export class DeliveryIndex {
       sessionId: s.sessionId,
       ...(s.agentId ? { agentId: s.agentId } : {}),
       ...(agentName || s.title ? { agentName: agentName ?? s.title } : {}),
+      ...(appearance ? { appearance } : {}),
       ...(s.project ? { project: s.project } : {}),
       request: cut(stripMarkdown(t.start.text), REQUEST_MAX),
       headline,

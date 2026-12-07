@@ -91,6 +91,7 @@ export class SettingsPopover implements UiComponent {
   private liveliness: ReturnType<typeof segmented<UiPrefs['liveliness']>>;
   private daylight: ReturnType<typeof segmented<UiPrefs['daylight']>>;
   private theme: ReturnType<typeof segmented<UiPrefs['theme']>>;
+  private coreLayout: ReturnType<typeof segmented<UiPrefs['coreLayout']>>;
   private language: ReturnType<typeof segmented<LanguageChoice>>;
   private soundGroup: SoundSettingsGroup;
   private permissionGroup: HTMLElement;
@@ -156,6 +157,22 @@ export class SettingsPopover implements UiComponent {
       },
     );
     this.theme.row.append(h('span', { class: 'ui-set__hint', text: tr('Automático: Halloween em outubro e Natal de 1º de novembro a 26 de dezembro; no resto do ano, o visual original. Nenhum: sempre o original.') }));
+    this.coreLayout = segmented<UiPrefs['coreLayout']>(
+      tr('Salas comuns'),
+      [
+        ['full', tr('Completas')],
+        ['compact', tr('Compactas')],
+      ],
+      (v) => {
+        if (v === ctx.prefs.coreLayout) return;
+        ctx.updatePrefs({ coreLayout: v });
+        // as salas de projeto mudam de coluna: o prédio é montado de novo ao carregar a página
+        location.reload();
+      },
+    );
+    this.coreLayout.row.append(
+      h('span', { class: 'ui-set__hint', text: tr('Compactas: só a recepção e um lounge com copa, sem banheiros, deixando mais espaço para as salas de projeto. A página recarrega.') }),
+    );
     this.soundGroup = new SoundSettingsGroup(ctx, sound);
     // Notificações com o Habblaud fechado (Web Push): a seção se esconde sozinha sem PushManager ou sem /api/push.
     this.pushGroup = new PushSettingsGroup(ctx);
@@ -237,6 +254,7 @@ export class SettingsPopover implements UiComponent {
         { class: 'ui-set-group' },
         h('h3', { text: tr('Avisos') }),
         sw('browserNotifications', tr('Notificações do navegador'), tr('Avisa quando alguém precisa de você e a aba está em segundo plano.'), () => void this.toggleNotifications()),
+        sw('quotaAlerts', tr('Avisos de limite de uso'), tr('Avisa uma vez quando uma janela de 5 h ou da semana chega a 80% e a 95% (por conta, até reiniciar).'), flip('quotaAlerts')),
       ),
       this.soundGroup.el,
       this.permissionGroup,
@@ -313,6 +331,7 @@ export class SettingsPopover implements UiComponent {
     this.liveliness.set(p.liveliness);
     this.daylight.set(p.daylight);
     this.theme.set(p.theme);
+    this.coreLayout.set(p.coreLayout);
     this.language.set(savedLanguage());
     this.soundGroup.render();
     setHidden(this.permissionGroup, this.ctx.store.mock || !access().permissions);
