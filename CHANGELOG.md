@@ -12,10 +12,6 @@ do meio (0.**3**.0).
 
 ### Corrigido
 
-- **Uma pasta, uma sala:** a mesma pasta do Windows chegando como `D:\x`, `d:/x` ou `/mnt/d/x` (o Claude Code visto de dentro do contêiner ou do WSL, o OpenCode) volta a ser uma sala só, com o apelido salvo (RDO, 99Freelas...) e o personagem de sempre, em vez de duas salas com o caminho no lugar do nome.
-
-### Corrigido
-
 - **Papel do subagente do Codex:** o papel personalizado (por exemplo, "Revisor") aparece assim que o Habblaud lê o
   registro da sessão, mesmo quando o hook chegou antes.
 
