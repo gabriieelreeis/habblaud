@@ -78,10 +78,10 @@ describe('salas', () => {
     expect(() => normalizeCwd('file:///home/x/%zz')).not.toThrow();
   });
 
-  it('letra do drive em maiúscula; barras e o resto do caminho não mudam', () => {
+  it('letra do drive em maiúscula; o resto do caminho não muda (barras normais viram invertidas, como em /mnt/c/x)', () => {
     expect(normalizeCwd(String.raw`c:\x`)).toBe(String.raw`C:\x`);
     expect(normalizeCwd(String.raw`d:\Projetos\MeuApp`)).toBe(String.raw`D:\Projetos\MeuApp`);
-    expect(normalizeCwd('c:/x')).toBe('C:/x');
+    expect(normalizeCwd('c:/x')).toBe(String.raw`C:\x`);
     expect(normalizeCwd('c:')).toBe('C:');
   });
 
