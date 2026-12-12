@@ -75,6 +75,19 @@ nomes dos provedores de `GET /api/provider`), guardada 5 min; para a página só
 (`modelOptionOf`), nunca cabeçalhos ou configuração. `variant: "default"` = nenhum nível. Modelo sem níveis (o Big
 Pickle) deixa o seletor de raciocínio desativado com o motivo. Nada de padrão é mexido.
 
+## Dispensar o agente
+
+O botão **Dispensar** fica na linha de status da gaveta, ao lado de **Seguir** e **Centralizar** (`client/src/ui/drawer.ts`).
+Pedir encerrar exige um segundo clique em até 4 s. `client/src/ui/dismiss.ts` escolhe a ação por provedor:
+Claude Code chama `POST /api/agents/:id/stop` (terminal interativo, só no próprio computador); OpenCode chama
+`POST /api/agents/:id/dismiss`, que por sua vez usa `POST /api/session/:id/interrupt` no serviço dele (a conversa fica
+salva); Codex fica desativado com o motivo — não há API nem PID seguro para encerrar a sessão de fora. Subagentes,
+demo e timelapse também não podem ser dispensados.
+
+`server/http/dismiss.ts` aplica a trava local (nunca pela porta remota, nem com login) e só aceita agentes principais.
+`server/sources/opencode/source.ts` tem `interruptSession`. Testes: `client/src/ui/dismiss.test.ts` e
+`server/http/dismiss.test.ts`.
+
 ## Arquivos
 
 - `shared/types.ts`: `AgentEffort`, `ModelChoice`, `ControlState`, `ModelOption`; `AgentInfo.effort`, `modelChoice`,

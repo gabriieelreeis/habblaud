@@ -67,6 +67,8 @@ export interface ApiDeps {
    * Ausente = desligado (sem HABBLAUD_PTY=1, Docker, sem node-pty ou sem bind local).
    */
   pty?: (req: IncomingMessage, res: ServerResponse, path: string) => void;
+  /** Dispensar agente pela gaveta (/api/agents/:id/dismiss): Claude (terminal) e OpenCode (interrupt). Só local. */
+  dismiss?: (req: IncomingMessage, res: ServerResponse, path: string) => void;
   /**
    * Fonte do Codex ao vivo: recebe os eventos dos hooks do Codex (POST /api/codex/events, server/codex/http.ts). Sem
    * ela a rota responde {ok: false}. Só com Host local e, fora do Docker, conexão pelo loopback (os eventos só observam:
@@ -121,6 +123,7 @@ export interface ApiDeps {
 const TERMINAL_ROUTE = /^\/api\/agents\/([^/]+)\/terminal$/;
 /** POST /api/agents/:id/stop|takeover (terminal interativo). */
 const AGENT_ACTION_ROUTE = /^\/api\/agents\/[^/]+\/(stop|takeover)$/;
+const DISMISS_ROUTE = /^\/api\/agents\/[^/]+\/dismiss$/;
 
 /** PUT|DELETE /api/agents/:id/character: personagem do projeto (ver Office.setCharacter). */
 const CHARACTER_ROUTE = /^\/api\/agents\/([^/]+)\/character$/;
@@ -585,6 +588,14 @@ export function createApiHandler(deps: ApiDeps): (req: IncomingMessage, res: Ser
       } else {
         deps.permissions(req, res, path);
       }
+      return true;
+    }
+    if (DISMISS_ROUTE.test(path)) {
+      // Encerra a sessão de verdade: só no próprio computador, nunca pela porta remota (nem com login).
+      if (method !== 'POST') methodNotAllowed(res, 'POST');
+      else if (isRemote(req)) sendJson(res, 403, { error: tr('dispensar um agente só funciona no próprio computador') });
+      else if (!deps.dismiss) sendJson(res, 403, { error: tr('dispensar agente desligado') });
+      else deps.dismiss(req, res, path);
       return true;
     }
     if (path === '/api/pty' || path.startsWith('/api/pty/') || AGENT_ACTION_ROUTE.test(path)) {

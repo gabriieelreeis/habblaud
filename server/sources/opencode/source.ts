@@ -326,6 +326,23 @@ export class OpenCodeSource implements AgentSource {
     }
   }
 
+  /**
+   * Interrompe o agente da sessão no OpenCode (POST /api/session/<id>/interrupt). A conversa fica salva. Nunca lança.
+   */
+  async interruptSession(sessionId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+    if (!isSessionId(sessionId)) return { ok: false, error: tr('sessão do OpenCode inválida') };
+    const ep = this.endpoint ?? this.resolve();
+    if (!ep) return { ok: false, error: this.error ?? tr('serviço do OpenCode desconhecido') };
+    try {
+      await postJson(this.fetchFn, ep, `/api/session/${sessionId}/interrupt`, {});
+      const t = this.sessions.get(sessionId);
+      if (t) this.kickSession(t);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: errMsg(err) };
+    }
+  }
+
   /** Modelos de conversa do serviço (GET /api/model), guardados por alguns minutos. Lança se o serviço não respondeu. */
   async models(): Promise<ModelOption[]> {
     const now = this.now();

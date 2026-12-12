@@ -6,6 +6,7 @@ import { createAvatarPlaceholder, updateAvatar } from './avatar';
 import { CharacterEditor } from './character-editor';
 import { MessageComposer } from './composer';
 import type { UiComponent, UiContext } from './context';
+import { dismissAgent, dismissChoice } from './dismiss';
 import { SessionControls } from './effort';
 import { copyText, h, iconButton, KeyedList, setAttr, setHidden, setStyleVar, setText, setTitle, setVariant } from './dom';
 import {
@@ -220,6 +221,11 @@ class AgentView {
   private statusText: HTMLElement;
   private statusSince: HTMLElement;
   private followBtn: HTMLButtonElement;
+  private dismissBtn: HTMLButtonElement;
+  private dismissLabel: HTMLElement;
+  private dismissId = '';
+  private dismissArmed = false;
+  private dismissTimer: ReturnType<typeof setTimeout> | null = null;
   private termBtn: HTMLButtonElement;
   private termLabel: HTMLElement;
   /** Por que o terminal não abre: no celular não há hover para ler o title, então o toque mostra o motivo aqui. */
@@ -307,11 +313,15 @@ class AgentView {
     const centerBtn = h('button', { class: 'ui-btn', type: 'button', title: tr('Levar a câmera até o agente'), on: { click: () => ctx.focusSelection() } });
     centerBtn.innerHTML = ICONS.center;
     centerBtn.append(h('span', { text: tr('Centralizar') }));
+    this.dismissBtn = h('button', { class: 'ui-btn ui-btn--danger', type: 'button', on: { click: () => void this.onDismiss() } });
+    this.dismissBtn.innerHTML = ICONS.close;
+    this.dismissLabel = h('span', { text: tr('Dispensar') });
+    this.dismissBtn.append(this.dismissLabel);
     const statusRow = h(
       'div',
       { class: 'ui-status' },
       h('span', { class: 'ui-status__label' }, this.dot, this.statusText, this.statusSince),
-      h('span', { class: 'ui-status__actions' }, this.followBtn, centerBtn),
+      h('span', { class: 'ui-status__actions' }, this.followBtn, centerBtn, this.dismissBtn),
     );
 
     // Terminal: a conversa da sessão como o Claude Code mostra, ao vivo (só com acesso local).
@@ -533,6 +543,42 @@ class AgentView {
     this.ctx.invalidate();
   }
 
+  private resetDismiss(): void {
+    if (this.dismissTimer) clearTimeout(this.dismissTimer);
+    this.dismissTimer = null;
+    this.dismissArmed = false;
+    this.dismissId = '';
+    setText(this.dismissLabel, tr('Dispensar'));
+    this.dismissBtn.classList.remove('is-on');
+  }
+
+  private async onDismiss(): Promise<void> {
+    const a = this.ctx.agent(this.id);
+    const choice = dismissChoice(a, { ptyEnabled: this.pty.enabled, replaying: this.ctx.store.replaying });
+    if (choice.kind === 'none') {
+      this.ctx.announce(choice.reason);
+      return;
+    }
+    if (!a) return;
+    if (!this.dismissArmed || this.dismissId !== a.id) {
+      this.resetDismiss();
+      this.dismissArmed = true;
+      this.dismissId = a.id;
+      setText(this.dismissLabel, tr('Confirmar?'));
+      this.dismissBtn.classList.add('is-on');
+      this.ctx.announce(tr('Toque de novo para encerrar a sessão de {0}', [a.name]));
+      this.dismissTimer = setTimeout(() => this.resetDismiss(), 4_000);
+      return;
+    }
+    this.resetDismiss();
+    try {
+      await dismissAgent(a, choice.kind);
+      this.ctx.announce(tr('Sessão encerrada.'));
+    } catch (err) {
+      this.ctx.announce(tr('Não foi possível dispensar: {0}', [err instanceof Error ? err.message : String(err)]));
+    }
+  }
+
   render(): void {
     const live = this.ctx.agent(this.id);
     if (live) this.last = live;
@@ -577,6 +623,10 @@ class AgentView {
     const following = this.ctx.world.getOptions().followSelected;
     setAttr(this.followBtn, 'aria-pressed', String(following));
     this.followBtn.classList.toggle('is-on', following);
+    const choice = dismissChoice(live, { ptyEnabled: this.pty.enabled, replaying: this.ctx.store.replaying });
+    this.dismissBtn.disabled = choice.kind === 'none';
+    setTitle(this.dismissBtn, choice.kind === 'none' ? choice.reason : tr('Encerrar a sessão de {0}', [live!.name]));
+    if (this.dismissArmed && (!live || this.dismissId !== live.id || choice.kind === 'none')) this.resetDismiss();
     this.renderTerminalButton(!!live);
 
     // Alerta.
