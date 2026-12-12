@@ -388,6 +388,8 @@ and the Habblaud World protocol stay the same.
 - **Visual editor:** the pencil next to the agent's name in the drawer opens tabs for body, hair, hat, glasses, top,
   bottom, shoes and accessory, with thumbnails, colors, a preview that turns through the eight directions and a single
   **Random** button. Saving pins the character to the project's room. World characters keep their own editor.
+  - **Dismiss employee:** the button next to **Follow** and **Center** ends the Claude Code session or interrupts the
+    OpenCode agent, with a two-click confirmation. On Codex it stays disabled with the reason; local computer only.
   - **Habbo pieces:** the editor builds the character from Habbo pieces and colours (male or female, HC ones
     included), and the office shows that avatar standing, sitting and walking in all eight directions. First run
     `npm run habbo:assets` (downloads the original pieces, ~71 MB, into `~/.habblaud`), then `npm run docker:up`:

@@ -23,6 +23,7 @@ import { NameStore } from './model/names';
 import { Office } from './model/office';
 import { RoomAliases } from './model/room-aliases';
 import { createPtyRoutes } from './http/pty';
+import { createDismissRoutes } from './http/dismiss';
 import { claudeBinFrom, isExecutableFile, loadPty, PtyManager, type ScreenFactory, type SpawnPty } from './pty/manager';
 import { loadHeadlessScreen } from './pty/screen';
 import { openMainAgent, SessionHistory } from './sources/history';
@@ -480,6 +481,11 @@ const api = createApiHandler({
   claudeDefaults: controls ? claudeDefaults : undefined,
   messageImages: !!messages && !!messageImages,
   pty: ptys ? createPtyRoutes(ptys) : undefined,
+  dismiss: createDismissRoutes({
+    agent: (id) => office.get(id),
+    stopClaude: ptys ? (id) => ptys.stop(id) : undefined,
+    interruptOpenCode: opencode ? (sessionId) => opencode.interruptSession(sessionId) : undefined,
+  }),
   spawn,
   attachments,
   dictation,
