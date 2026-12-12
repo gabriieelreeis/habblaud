@@ -387,8 +387,9 @@ OpenCode e o protocolo do Habblaud World continuam os mesmos.
   de cima, parte de baixo, sapatos e acessório, com miniaturas, cores, prévia que gira nas oito direções e um único
   botão **Aleatório**. Salvar fixa o personagem na sala do projeto. Os personagens do World mantêm o editor próprio.
   - **Dispensar funcionário:** o botão ao lado de **Seguir** e **Centralizar** encerra a sessão do Claude Code ou
-    interrompe o agente no OpenCode, com confirmação em dois cliques. No Codex ele fica desativado com o motivo; só
-    funciona no próprio computador.
+    interrompe o agente no OpenCode, com confirmação em dois cliques. Sem terminal interativo (como no Docker), manda
+    ao Claude Code uma mensagem pedindo o resumo e o encerramento; o agente só sai quando ele mesmo encerrar. No Codex
+    o botão fica desativado com o motivo.
   - **Peças do Habbo:** o editor monta o personagem com as peças e cores do Habbo (masculino ou feminino, inclusive as
     HC), e o escritório mostra esse avatar em pé, sentado e andando nas oito direções. Rode antes
     `npm run habbo:assets` (baixa as peças originais, ~71 MB, para `~/.habblaud`) e depois `npm run docker:up`: os

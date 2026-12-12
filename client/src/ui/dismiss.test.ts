@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentInfo } from '../../../shared/types';
-import { dismissChoice } from './dismiss';
+import { DISMISS_MESSAGE, dismissAgent, dismissChoice } from './dismiss';
 
 const agent = (patch: Partial<AgentInfo> = {}): AgentInfo => ({
   id: '.claude:1',
@@ -22,13 +22,18 @@ const agent = (patch: Partial<AgentInfo> = {}): AgentInfo => ({
   ...patch,
 });
 
-const opts = { ptyEnabled: true, replaying: false };
+const opts = { ptyEnabled: true, replaying: false, canMessage: false };
 
 describe('dismissChoice', () => {
   it('Claude Code com terminal interativo pode ser dispensado', () => {
     expect(dismissChoice(agent(), opts).kind).toBe('claude');
     expect(dismissChoice(agent({ provider: 'claude' }), opts).kind).toBe('claude');
     expect(dismissChoice(agent(), { ...opts, ptyEnabled: false }).kind).toBe('none');
+  });
+
+  it('Claude sem PTY usa a mensagem quando a caixa está pronta', () => {
+    expect(dismissChoice(agent(), { ...opts, ptyEnabled: false, canMessage: true }).kind).toBe('message');
+    expect(dismissChoice(agent({ status: 'offline' }), { ...opts, ptyEnabled: false, canMessage: false }).kind).toBe('none');
   });
 
   it('OpenCode interrompe a sessão pelo serviço', () => {
@@ -50,5 +55,15 @@ describe('dismissChoice', () => {
 
   it('sem agente não há ação', () => {
     expect(dismissChoice(null, opts).kind).toBe('none');
+  });
+
+  it('por mensagem envia uma vez, com o id e o texto certos', async () => {
+    const calls: [string, string][] = [];
+    await dismissAgent(agent(), 'message', async (id, text) => { calls.push([id, text]); });
+    expect(calls).toEqual([['.claude:1', DISMISS_MESSAGE]]);
+  });
+
+  it('erro do envio vira erro', async () => {
+    await expect(dismissAgent(agent(), 'message', async () => ({ error: 'recusado' }))).rejects.toThrow('recusado');
   });
 });

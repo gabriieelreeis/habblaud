@@ -4045,4 +4045,8 @@ export const FR: Readonly<Record<string, string>> = {
   "dispensar um agente só funciona no próprio computador": "renvoyer un agent ne fonctionne que sur cet ordinateur",
   "dispensar agente desligado": "renvoi d'agent désactivé",
   "serviço do OpenCode desligado": "service OpenCode désactivé",
+  "Pode ir para casa. Termine o que estiver no meio, entregue o seu resumo do dia, se despeça e encerre a sua sessão.": "Vous pouvez rentrer chez vous. Terminez ce que vous faites, livrez votre résumé du jour, dites au revoir et terminez votre session.",
+  "Dispensa enviada": "Renvoi envoyé",
+  "Pede ao agente para entregar o resumo e encerrar": "Demande à l'agent de livrer le résumé et de terminer la session",
+  "caixa de mensagem desligada": "boîte de messages désactivée",
 };
