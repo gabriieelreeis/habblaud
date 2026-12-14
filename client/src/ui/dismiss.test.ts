@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentInfo } from '../../../shared/types';
-import { DISMISS_MESSAGE, dismissAgent, dismissChoice } from './dismiss';
+import { dismissAgent, dismissChoice, dismissMessage, isDismissalCooling } from './dismiss';
 
 const agent = (patch: Partial<AgentInfo> = {}): AgentInfo => ({
   id: '.claude:1',
@@ -60,7 +60,7 @@ describe('dismissChoice', () => {
   it('por mensagem envia uma vez, com o id e o texto certos', async () => {
     const calls: [string, string][] = [];
     await dismissAgent(agent(), 'message', async (id, text) => { calls.push([id, text]); });
-    expect(calls).toEqual([['.claude:1', DISMISS_MESSAGE]]);
+    expect(calls).toEqual([['.claude:1', dismissMessage()]]);
   });
 
   it('erro do envio vira erro', async () => {

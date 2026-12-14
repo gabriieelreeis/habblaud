@@ -7,7 +7,7 @@ import { CharacterEditor } from './character-editor';
 import { MessageComposer } from './composer';
 import type { UiComponent, UiContext } from './context';
 import { composerMode } from './composer-model';
-import { dismissAgent, dismissChoice, type DismissOpts } from './dismiss';
+import { dismissAgent, dismissChoice, isDismissalCooling, type DismissOpts } from './dismiss';
 import { SessionControls } from './effort';
 import { copyText, h, iconButton, KeyedList, setAttr, setHidden, setStyleVar, setText, setTitle, setVariant } from './dom';
 import {
@@ -227,8 +227,8 @@ class AgentView {
   private dismissId = '';
   private dismissArmed = false;
   private dismissTimer: ReturnType<typeof setTimeout> | null = null;
-  private dismissedUntil = 0;
-  private dismissCoolTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Cada agente dispensado por mensagem fica desativado por 60 s, sem afetar os outros. */
+  private dismissedAt = new Map<string, number>();
   private termBtn: HTMLButtonElement;
   private termLabel: HTMLElement;
   /** Por que o terminal não abre: no celular não há hover para ler o title, então o toque mostra o motivo aqui. */
@@ -592,13 +592,13 @@ class AgentView {
     try {
       await dismissAgent(a, choice.kind, (id, text) => this.ctx.store.sendMessage(id, text, [], false));
       if (choice.kind === 'message') {
-        this.dismissedUntil = Date.now() + 60_000;
-        this.dismissId = a.id;
+        const until = Date.now() + 60_000;
+        this.dismissedAt.set(a.id, until);
         setText(this.dismissLabel, tr('Dispensa enviada'));
         this.ctx.announce(tr('Dispensa enviada'));
-        if (this.dismissCoolTimer) clearTimeout(this.dismissCoolTimer);
-        this.dismissCoolTimer = setTimeout(() => {
-          this.dismissedUntil = 0;
+        setTimeout(() => {
+          if (this.dismissedAt.get(a.id) !== until) return;
+          this.dismissedAt.delete(a.id);
           this.ctx.invalidate();
         }, 60_000);
       } else this.ctx.announce(tr('Sessão encerrada.'));
@@ -652,7 +652,7 @@ class AgentView {
     setAttr(this.followBtn, 'aria-pressed', String(following));
     this.followBtn.classList.toggle('is-on', following);
     const choice = dismissChoice(live, this.dismissOpts(live));
-    const cooling = !!live && this.dismissId === live.id && Date.now() < this.dismissedUntil;
+    const cooling = !!live && isDismissalCooling(this.dismissedAt, live.id);
     this.dismissBtn.disabled = choice.kind === 'none' || cooling;
     const tip = cooling
       ? tr('Dispensa enviada')
