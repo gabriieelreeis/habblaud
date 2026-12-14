@@ -4028,4 +4028,8 @@ export const EN: Readonly<Record<string, string>> = {
   "dispensar um agente só funciona no próprio computador": "dismissing an agent only works on this computer",
   "dispensar agente desligado": "agent dismiss is disabled",
   "serviço do OpenCode desligado": "OpenCode service is disabled",
+  "Pode ir para casa. Termine o que estiver no meio, entregue o seu resumo do dia, se despeça e encerre a sua sessão.": "You can go home. Finish what you are doing, deliver your daily summary, say goodbye and end your session.",
+  "Dispensa enviada": "Dismissal sent",
+  "Pede ao agente para entregar o resumo e encerrar": "Asks the agent to deliver the summary and end its session",
+  "caixa de mensagem desligada": "message box is disabled",
 };

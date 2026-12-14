@@ -69,7 +69,8 @@ do meio (0.**3**.0).
 ### Adicionado
 
 - **Dispensar funcionário na gaveta:** o botão ao lado de **Seguir** e **Centralizar** encerra a sessão do agente com
-  confirmação em dois cliques. No Claude Code usa o terminal interativo (só no próprio computador); no OpenCode
+  confirmação em dois cliques. No Claude Code usa o terminal interativo (só no próprio computador) e, sem ele, manda
+  ao agente a mensagem de despedida pela mesma caixa de mensagens da gaveta (funciona no Docker); no OpenCode
   interrompe o agente no serviço dele e mantém a conversa salva. No Codex o botão fica desativado com o motivo, porque
   não há como encerrar a sessão de fora. Subagentes, demo e timelapse também não podem ser dispensados.
 - **Subagentes com avatar do Habbo:** todo subagente chamado de agora em diante nasce com uma figura do Habbo sorteada

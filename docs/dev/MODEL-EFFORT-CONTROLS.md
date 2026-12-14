@@ -79,10 +79,13 @@ Pickle) deixa o seletor de raciocínio desativado com o motivo. Nada de padrão 
 
 O botão **Dispensar** fica na linha de status da gaveta, ao lado de **Seguir** e **Centralizar** (`client/src/ui/drawer.ts`).
 Pedir encerrar exige um segundo clique em até 4 s. `client/src/ui/dismiss.ts` escolhe a ação por provedor:
-Claude Code chama `POST /api/agents/:id/stop` (terminal interativo, só no próprio computador); OpenCode chama
-`POST /api/agents/:id/dismiss`, que por sua vez usa `POST /api/session/:id/interrupt` no serviço dele (a conversa fica
-salva); Codex fica desativado com o motivo — não há API nem PID seguro para encerrar a sessão de fora. Subagentes,
-demo e timelapse também não podem ser dispensados.
+Claude Code chama `POST /api/agents/:id/stop` (terminal interativo, só no próprio computador); sem terminal, usa a
+**mesma condição da caixa de mensagem** (`composerMode(...).kind === 'ready'`) e manda por `store.sendMessage` o texto
+"Pode ir para casa. Termine o que estiver no meio, entregue o seu resumo do dia, se despeça e encerre a sua sessão."
+— funciona no Docker. Depois do envio o botão mostra "Dispensa enviada" e fica desativado por 60 s; o personagem só
+sai quando o agente encerrar. OpenCode chama `POST /api/agents/:id/dismiss`, que usa `POST /api/session/:id/interrupt`
+no serviço dele (a conversa fica salva); Codex fica desativado com o motivo — não há API nem PID seguro para encerrar
+a sessão de fora. Subagentes, demo e timelapse também não podem ser dispensados.
 
 `server/http/dismiss.ts` aplica a trava local (nunca pela porta remota, nem com login) e só aceita agentes principais.
 `server/sources/opencode/source.ts` tem `interruptSession`. Testes: `client/src/ui/dismiss.test.ts` e

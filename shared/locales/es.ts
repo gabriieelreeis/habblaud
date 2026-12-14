@@ -4029,4 +4029,8 @@ export const ES: Readonly<Record<string, string>> = {
   "dispensar um agente só funciona no próprio computador": "descartar un agente solo funciona en este equipo",
   "dispensar agente desligado": "descartar agente desactivado",
   "serviço do OpenCode desligado": "servicio de OpenCode desactivado",
+  "Pode ir para casa. Termine o que estiver no meio, entregue o seu resumo do dia, se despeça e encerre a sua sessão.": "Puedes irte a casa. Termina lo que estés haciendo, entrega tu resumen del día, despídete y cierra tu sesión.",
+  "Dispensa enviada": "Despido enviado",
+  "Pede ao agente para entregar o resumo e encerrar": "Pide al agente que entregue el resumen y cierre la sesión",
+  "caixa de mensagem desligada": "cuadro de mensajes desactivado",
 };

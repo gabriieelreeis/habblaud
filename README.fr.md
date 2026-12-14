@@ -407,8 +407,9 @@ OpenCode et le protocole de Habblaud World restent les mêmes.
   les huit directions et un seul bouton **Au hasard**. Enregistrer fixe le personnage dans la salle du projet. Les
   personnages de World gardent leur propre éditeur.
   - **Renvoyer un agent :** le bouton à côté de **Suivre** et **Centrer** termine la session Claude Code ou interrompt
-    l'agent OpenCode, avec confirmation en deux clics. Sur Codex il reste désactivé avec le motif ; sur cet ordinateur
-    seulement.
+    l'agent OpenCode, avec confirmation en deux clics. Sans terminal interactif (comme dans Docker), il envoie à Claude
+    Code un message demandant le résumé et la fin de session ; l'agent ne part que lorsqu'il termine lui-même. Sur Codex
+    le bouton reste désactivé avec le motif.
   - **Pièces Habbo :** l'éditeur compose le personnage avec les pièces et les couleurs de Habbo (masculin ou féminin,
     pièces HC comprises), et le bureau affiche cet avatar debout, assis et en marche dans les huit directions. Lancez
     d'abord `npm run habbo:assets` (télécharge les pièces d'origine, ~71 Mo, dans `~/.habblaud`), puis
